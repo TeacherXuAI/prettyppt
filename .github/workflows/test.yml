@@ -2,6 +2,7 @@ name: Test and package
 
 on:
   push:
+    branches-ignore: [gh-pages]
   pull_request:
 
 permissions:
@@ -22,6 +23,15 @@ jobs:
         run: |
           python -m pip install -e . build
           python -m unittest discover -s tests -v
+          python scripts/sync_agent_docs.py
+          git diff --exit-code -- AGENT_SKILL.md prettyppt/prompts/
+      - name: Check Chrome rendering and bundled viewers
+        if: matrix.python == '3.12'
+        run: |
+          python -m pip install playwright
+          PRETTYPPT_BROWSER_TESTS=1 python -m unittest discover -s tests -p test_workflow.py -v
+          python scripts/build_viewers.py
+          git diff --exit-code --stat -- prettyppt/viewers/
       - name: Build and install wheel
         run: |
           python -m build
@@ -32,5 +42,6 @@ jobs:
           cp examples/product-brief.json "$RUNNER_TEMP/product-brief.json"
           cd "$RUNNER_TEMP"
           prettyppt generate -i product-brief.json -o product
+          prettyppt generate --demo -t A10 --pages 8 -o demo
           prettyppt prompt > agent-prompt.txt
-          python -c "from pathlib import Path; import prettyppt; assert len(prettyppt.list_templates()) == 80; assert (Path(prettyppt.__file__).parent / 'viewers/gallery.html').is_file()"
+          python -c "from pathlib import Path; import prettyppt as p; assert len(p.list_templates(only_core=False)) == 260; assert (Path(p.__file__).parent / 'viewers/gallery.html').is_file()"

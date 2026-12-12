@@ -15,9 +15,12 @@
 }
 ```
 
-每节：
+`style_id` 兼容编号（例如 `"W2"`）和完整 ID（例如 `"goldman_institutional"`）。可用 `prettyppt list` 查看。默认自动选择每个场景的推荐风格。显式指定的风格优先。只有示例数据才使用 `"is_demo": true`，会显示虚构标识。
+
+## 每节可用的字段
 
 - `title` 必填，尽量短而准确。`role` 可为 `context / solution / evidence / comparison / process / business / closing`，表示叙事用途，不强制插入对应内容。
+- `eyebrow` 可选的页眉短句，`footer` 可选的页脚说明。示例稿页脚保留虚构数据标识。
 - `body` 字符串，`bullets` 字符串数组。长段落会分页，内容不会用省略号截掉。过长标题需由 Agent 改写。
 - `cards`: `[{"title":"名称","desc":"说明","tag":"可选标签","metric":"可选原文数值"}]`。用于并列内容或步骤。
 - `metrics`: `[{"value":"76%","label":"完成率","delta":"较上期增加 5 个百分点","subtext":"截至 6 月"}]`。value 保留单位，均来自原始资料。
@@ -29,7 +32,7 @@
 
 ## 自由档
 
-单节可指定一个已实现布局：
+单节可指定一个与内容匹配的已实现布局。
 
 - 文字：statement, report, split, editorial, brief, impact, analysis, annotation
 - 并列内容：spotlight, ledger, feature_columns, editorial_columns, numbered_rows, contrast, matrix, quiet_columns
@@ -55,4 +58,4 @@
 
 默认由实际资料量决定页数。`--pages N` 是严格的页数断言，包含封面。N=1 默认不加封面。若实际需要更多页，CLI 给出所需页数并退出；Agent 应编辑 brief 的段落与结构后重试。不要删除用户要求保留的证据。
 
-最终 `.deck.json` 是已分页的可编辑结构，可用 `prettyppt render` 重导出。生成 HTML 后实际打开逐页看，PPTX 用可用的演示文稿渲染器检查。跨平台字体与渲染器可能造成轻微差异。
+最终 `.deck.json` 是已分页的可编辑结构，可替换同一结构中的文字与数值，用 `prettyppt render` 重导出。要增删章节或把图表与正文、表格等混合到同一节，请修改 brief 后重新执行 `generate`，由排版器分配页面。生成 HTML 后实际打开逐页看，PPTX 用可用的演示文稿渲染器检查。跨平台字体与渲染器可能造成轻微差异。

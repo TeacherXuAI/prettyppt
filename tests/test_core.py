@@ -29,7 +29,7 @@ class TestTemplates(unittest.TestCase):
             for spec in list_templates(scenario['id']):
                 deck = get_template(spec['scenario_id'], spec['style_id'])
                 self.assertTrue(deck.is_demo)
-                self.assertEqual(len(deck.slides), 7)
+                self.assertEqual(len(deck.slides), 8)
                 nodes = compose(deck, deck.slides[0], 0)
                 geometries.append(tuple((n['kind'], n['x'], n['y'], n['w'], n['h']) for n in nodes))
             self.assertEqual(len(set(geometries)), 8, scenario['id'])
@@ -45,6 +45,40 @@ class TestTemplates(unittest.TestCase):
     def test_unknown_ids_are_not_silently_replaced(self):
         with self.assertRaises(ValueError): get_template('typo', 'apple_titanium')
         with self.assertRaises(ValueError): get_template('pitch_deck', 'typo')
+
+    def test_twenty_six_styles_and_distinct_inner_pages(self):
+        from prettyppt.data.showcase import showcase_brief
+        from prettyppt.core.generator import _render_bespoke_slide
+        styles = list_styles(only_core=False)
+        self.assertEqual(len(styles), 26)
+        self.assertEqual(len(list_templates(only_core=False)), 260)
+        inner_signatures = set()
+        for st in styles:
+            sid = st['id']
+            deck = create_presentation(showcase_brief('pitch_deck', sid))
+            self.assertEqual(len(deck.slides), 8, sid)
+            html = generate_html_deck(deck)
+            self.assertNotIn('src="http', html)
+            self.assertNotIn('gstatic.com', html)
+            # Verify every slide (cover + 7 continuation pages) renders via bespoke engine
+            slide_markups = [_render_bespoke_slide(sid, i, len(deck.slides), deck, s, []) for i, s in enumerate(deck.slides)]
+            self.assertTrue(all(m is not None for m in slide_markups), sid)
+            inner_signatures.add((slide_markups[1], slide_markups[2]))
+        self.assertEqual(len(inner_signatures), 26)
+
+    def test_all_ten_scenarios_have_authentic_non_leaking_copy(self):
+        from prettyppt.data.showcase import showcase_brief, STYLE_DEFAULT_SCENARIO
+        scenarios = [s['id'] for s in list_scenarios()]
+        self.assertEqual(len(scenarios), 10)
+        # Ensure all 10 scenarios are represented across the 26 default showcase pairings
+        self.assertEqual(set(STYLE_DEFAULT_SCENARIO.values()), set(scenarios))
+        for sid, sc_id in STYLE_DEFAULT_SCENARIO.items():
+            deck = create_presentation(showcase_brief(sc_id, sid))
+            self.assertEqual(len(deck.slides), 8, (sid, sc_id))
+            html = generate_html_deck(deck)
+            if sc_id != 'pitch_deck':
+                for forbidden in ('FlowAI', 'Series A', '$30M', '142%', '月经常性收入 MRR', '流智科技'):
+                    self.assertNotIn(forbidden, html, f'{forbidden} leaked into {sid}/{sc_id}')
 
 class TestPlanning(unittest.TestCase):
     def test_defaults_infer_purpose_and_never_insert_demo_data(self):
@@ -136,10 +170,10 @@ class TestExports(unittest.TestCase):
         self.assertIn('项目资料分散，需要清楚的交接方式。',generate_html_deck(deck))
 
     def test_bespoke_html_preserves_image_and_metric_subtext(self):
-        from PIL import Image
+        import base64
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/'source.png'
-            Image.new('RGB',(80,40),'#123456').save(path)
+            path.write_bytes(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'))
             data=brief(sections=[{'title':'图片','image_url':str(path)},
                 {'title':'样本','metrics':[{'value':'12','label':'参与人数','subtext':'其中两人尚未完成试用'}]}])
             rendered=generate_html_deck(create_presentation(data))

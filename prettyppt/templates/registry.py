@@ -1,35 +1,30 @@
 """Template discovery and explicitly labelled sample decks."""
+from copy import deepcopy
+
 from .styles import CORE_STYLES, ALL_STYLES
 from .scenarios import SCENARIOS
-from .catalog import list_templates, template_spec
+from .catalog import template_spec, resolve_style
 from ..core.planner import get_theme, create_presentation
-from ..data.demos import demo_brief
+from ..data.showcase import showcase_brief
 
 
 def list_scenarios():
-    return list(SCENARIOS.values())
+    return deepcopy(list(SCENARIOS.values()))
 
 
 def list_styles(only_core=False):
-    return list((CORE_STYLES if only_core else ALL_STYLES).values())
+    styles = CORE_STYLES if only_core else ALL_STYLES
+    return [dict(deepcopy(style), core=key in CORE_STYLES) for key, style in styles.items()]
 
 
 def get_style_theme(style_id):
-    return get_theme(style_id)
+    return get_theme(resolve_style(style_id))
 
 
-def get_template(scenario_id, style_id):
-    # The additional 8 legacy colour themes remain available through the SDK.
-    # They reuse the modern layout family and are not counted as core editions.
-    core = style_id if style_id in CORE_STYLES else 'silicon_valley'
-    if style_id not in ALL_STYLES:
-        raise ValueError('Unknown style: ' + str(style_id))
-    spec = template_spec(scenario_id, core)
-    deck = create_presentation(demo_brief(scenario_id, spec), mode='conservative')
-    if style_id != core:
-        deck.theme = get_theme(style_id)
-        deck.style_id = style_id
-    return deck
+def get_template(scenario_id, style_id, *, mode=None, pages=None):
+    """Return the same eight-page fictional example shown in the gallery."""
+    spec = template_spec(scenario_id, style_id)
+    return create_presentation(showcase_brief(scenario_id, spec["style_id"]), mode=mode, pages=pages)
 
 
 def get_all_templates(only_core=True):

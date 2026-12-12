@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prettyppt"
-version = "0.2.0"
+version = "0.3.0"
 authors = [
-  { name = "PrettyPPT Team", email = "contact@prettyppt.dev" },
+  { name = "PrettyPPT Team" },
 ]
-description = "Universal AI-Agent Presentation Toolkit: 80+ Curated Aesthetic Templates, Multi-Scenario Prompts & Multi-Format Slide Generation"
+description = "An agent skill and Python CLI for editable PowerPoint and offline HTML presentations in 26 styles across 10 scenarios."
 readme = "README.md"
 requires-python = ">=3.8"
 classifiers = [
@@ -19,12 +19,16 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-    "python-pptx>=0.6.21",
+    "python-pptx>=1.0.2",
+    # Newer lxml source releases require Python 3.9 even on some 3.8-compatible indexes.
+    "lxml>=6.0.2,<6.1; python_version < '3.9'",
 ]
 
 [project.optional-dependencies]
+visual = ["playwright>=1.40"]
 pdf = ["pypdf>=4.0.0"]
 dev = [
+    "build>=1.0",
     "pytest>=7.0.0",
     "black>=22.0.0",
 ]
@@ -41,4 +45,4 @@ include = ["prettyppt*"]
 namespaces = true
 
 [tool.setuptools.package-data]
-prettyppt = ["viewers/*.html", "prompts/*.md"]
+prettyppt = ["viewers/*.html", "prompts/*.md", "assets/*.jpg"]

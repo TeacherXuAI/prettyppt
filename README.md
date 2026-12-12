@@ -1,118 +1,121 @@
 # PrettyPPT
 
-把资料交给 Agent，说清用途，生成可编辑的 PPTX 与 HTML 演示文稿。
+把资料和用途交给智能体，生成可编辑的 PowerPoint 和可离线放映的网页。也可以直接挑一套样例，下载后用 PowerPoint 或 WPS 修改。
 
-默认 **自动选模板、适度参考、按内容决定页数**。用户可以说“严格照这套模板”或“更自由一点”，切换到保守或自由档。十个场景各有八款具备不同构图、叙事顺序和页面组合的模板，共 80 套核心参考。
+[在线预览与单份下载](https://teacherxuai.github.io/prettyppt/) · [260 份可编辑 PPTX](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.3.0/prettyppt-v0.3.0-templates.zip) · [26 份放映版 PPTX](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.3.0/prettyppt-v0.3.0-visual.zip) · [离线画廊](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.3.0/prettyppt-v0.3.0-gallery.html) · [安装包](https://github.com/TeacherXuAI/prettyppt/releases/tag/v0.3.0)
 
-**v0.2.0 格式说明：HTML 提供完整视觉效果；PPTX 提供基础可编辑排版，两者外观不完全一致。** HTML 中的渐变、光效、印章及部分布局尚未移植到原生 PPTX。需要保留完整视觉时，使用 HTML 演示或浏览器导出 PDF；需要继续编辑文字、图表和表格时，使用 PPTX。
+[![在 PrettyPPT 画廊里浏览封面、内页和场景](examples/template-layouts.png)](https://teacherxuai.github.io/prettyppt/)
 
-[下载 v0.2.0](https://github.com/TeacherXuAI/prettyppt/releases/tag/v0.2.0) · [下载离线视觉画廊](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.2.0/prettyppt-v0.2.0-gallery.html) · [下载模板包](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.2.0/prettyppt-v0.2.0-templates.zip)
+画廊包含 26 种风格 × 10 个场景，共 260 份八页样例。可以搜索风格编号、筛选场景、展开全部内页，也可以从任一页开始放映。每个场景有一套虚构的演示内容，换风格时保留同一份内容，方便比较。实际制作时按你的资料分页。
 
-## 给 Agent 使用
+## 给智能体一句话
 
-将本项目放入 Agent 可读取的工作目录，让它阅读 [SKILL.md](SKILL.md)：
+将下面这段话连同资料发给能读取文件、运行 Python 的智能体。把用途换成你的实际需求。
 
-> 使用 PrettyPPT。附件是我们的产品资料，做一份给潜在客户看的产品介绍 PPT。
+> 请从 https://github.com/TeacherXuAI/prettyppt 安装 PrettyPPT，阅读项目根目录的 SKILL.md。根据附件做一份给潜在客户看的产品介绍，选择合适的风格，保留数据来源。检查每一页，交付可编辑的 PPTX、离线 HTML 和源文件。
 
-Agent 负责理解资料、组织内容、选择模板和检查页面；本工具包负责可复现的分页与 HTML/PPTX 渲染。无需为 PrettyPPT 配置新的模型 API。Agent 需要能读取文件、运行 Python 并交付生成的文件。仅粘贴提示词到没有文件或代码执行能力的聊天窗口，不会自动产生文件。
+也可以下载 [Skill 压缩包](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.3.0/prettyppt-v0.3.0-skill.zip)，解压后将整个 `prettyppt` 文件夹放入智能体支持的技能目录，或直接让它读取 [SKILL.md](SKILL.md)。安装 Python 包只会提供命令行和 Python 接口，技能发现方式由各智能体决定。
 
-原有 [AGENT_SKILL.md](AGENT_SKILL.md) 保留为兼容入口，与 SKILL.md 同步。
+PrettyPPT 在本地完成分页、渲染和导出，无需为它另配模型密钥。使用外部智能体时，资料的处理方式取决于所选智能体。
 
-## 安装与直接使用
+## 用命令行试一份
 
-Python 3.8+：
-
-```bash
-pip install git+https://github.com/TeacherXuAI/prettyppt.git
-prettyppt generate -i materials.md --purpose "给新同事做项目培训" -o output/training
-```
-
-默认输出 `.pptx`、`.html` 和可继续编辑的 `.deck.json`。不指定场景、风格和页数时会自动选择。直接导入原文会保留文字并分页；需要内容概括、叙事编排和图表提炼时，使用上面的 Agent 工作流。
-
-支持 TXT、Markdown、CSV、DOCX、PPTX 文字和文本型 PDF。PDF 提取另装 `pip install pypdf`。扫描件和复杂图表由 Agent 的视觉/OCR 能力读取。原文提取不等于已经理解图片内容。
-
-## 三档参考强度
-
-| 档位 | 行为 | 适合的表达 |
-|---|---|---|
-| conservative / 保守 | 保留模板构图、配色和字体，替换内容，按需要扩页 | “照着这套做” |
-| moderate / 适度，默认 | 保留主视觉，按内容量调整布局、章节与页数 | “按我的资料调整” |
-| free / 自由 | 跨模板选择版式，支持自定义布局、颜色和可编辑页面元素 | “参考审美，重新设计” |
-
-三档都使用用户输入，不会将模板里的虚构数字自动填进真实资料。自由档的几何布局与文字容量也会检查。
-
-## 80 款模板
-
-十个场景：融资路演、年度汇报、产品发布、行业研究、战略规划、品牌提案、培训课件、业务评审、大会演讲、作品集。
-
-| 核心风格 ID | 构图特点 |
-|---|---|
-| apple_titanium | 深色微光背景、渐变标题、半透明卡片与指标块 |
-| goldman_institutional | 深蓝侧栏封面、金线与衬线标题、研报表格 |
-| silicon_valley | 紫青微光、产品窗口式封面、功能与数据卡片 |
-| editorial_luxury | 暖纸色、衬线排印、细线与菱形装饰 |
-| feishu_workplace | 日光浅灰底、蓝色标签、任务卡片 |
-| alibaba_commercial | 橙色强调、商业卡片与关键数字 |
-| mckinsey_mece | 深蓝导航、框架卡片与量化表格 |
-| oriental_classical | 宣纸底、宋体、朱砂印章与书卷卡片 |
-
-名称用于描述设计参考，项目与这些公司没有官方关联。另有八款旧版配色保留在 SDK 中，不计入 80 套核心模板。
-
-下图为八款融资路演模板的实际 HTML 内容页，完整页面在离线画廊中查看。PPTX 使用基础可编辑排版：
-
-![八款模板的实际内容版式](examples/template-layouts.png)
+建议使用 Python 3.12 和虚拟环境。已安装 Git 时运行以下命令，也可以下载 Release 的 wheel 文件后用 pip 安装。
 
 ```bash
+python -m pip install "git+https://github.com/TeacherXuAI/prettyppt.git@v0.3.0"
+prettyppt generate --demo -t W1 -o output/headphones
 prettyppt preview
-prettyppt templates -s annual_review
-prettyppt gallery -o gallery/index.html --pptx
-prettyppt generate --demo -s annual_review -t editorial_luxury -o sample
 ```
 
-画廊预览直接使用 HTML 视觉渲染器生成；`gallery --pptx` 还会导出 80 套基础可编辑 PPTX。所有模板样例都明确标注虚构示例。HTML 和画廊不依赖远程脚本，可离线查看。
-
-## Agent 的资料接口
+第一份样例是耳机发布会。替换为自己的文件，指定用途即可自动匹配场景。也可以用 `-t C1` 指定风格。
 
 ```bash
-prettyppt prepare -i product.docx feedback.pdf --purpose "客户产品介绍" -o materials.json
-# Agent 阅读资料，写出 brief.json
-prettyppt generate -i brief.json --mode moderate -o output/product
+prettyppt generate -i materials.md --purpose "给新同事做项目培训" -o output/training
+prettyppt generate -i brief.json -s business_review -t C1 -o output/review
 ```
 
-[brief 规范与自由布局说明](references/brief.md) · [完整产品示例](examples/product-brief.json) · [原文输入示例](examples/materials.md) · [自由构图示例](examples/free-layout.json)
+| 生成文件 | 用途 |
+| --- | --- |
+| `.pptx` | 原生文字、形状、图表和表格可编辑。为了方便修改，部分排版与网页有差异。 |
+| `.html` | 单文件离线播放，保留网页特效与图片。支持键盘、触屏和打印 PDF。 |
+| `.deck.json` | 保留分页、布局、内容和来源。重新渲染时仍需能访问引用的本地图片。 |
+| `.visual.pptx` | 可选放映版，按 HTML 逐页渲染为 1920×1080 图片，可保留备注，不能逐字编辑。 |
 
-每节可包含正文、要点、并列内容、指标、原生表格、原生图表、图片和出处。长内容按容量拆页，不使用省略号截断。超长标题、过密单元格或无法容纳的自定义构图会明确报错，交回 Agent 改写。
+如需放映版，安装 Playwright 和本地 Chrome 或 Chromium，再加 `--visual-pptx`。普通导出无需浏览器依赖。
+
+```bash
+python -m pip install playwright
+# 已安装 Chrome 时可跳过下一行
+python -m playwright install chromium
+prettyppt generate --demo -t C8 --visual-pptx -o output/keynote
+```
+
+## 选风格与场景
+
+| 场景 | 场景 ID | 可试的风格 | 画廊主题 |
+| --- | --- | --- | --- |
+| 产品发布 | product_launch | W1、W6、A4 | 空间音频耳机发布 |
+| 年度汇报 | annual_review | W5、C2、C7、A3 | 消费零售年度复盘 |
+| 行业研究 | research_report | W2、A5 | 企业生成式 AI 白皮书 |
+| 融资路演 | pitch_deck | W3、A10 | 智能体工作流产品 |
+| 品牌提案 | brand_proposal | W4、A8 | 山野浮光品牌焕新 |
+| 战略规划 | strategy_deck | C3、C4、A2 | 三年全球化增长规划 |
+| 培训课件 | training_deck | C5、A6 | 结构化复盘工作坊 |
+| 业务评审 | business_review | C1、C6、A9 | 华南大区客户交付 |
+| 大会演讲 | keynote_speech | W8、C8、A7 | AI 时代的个人创造力 |
+| 作品集 | portfolio | W7、A1 | 品牌与产品设计作品集 |
+
+所有风格均能跨场景使用。编号和完整 ID 可互换。风格名称描述设计参考，项目与所提及的机构无官方关联。
+
+```bash
+prettyppt list
+prettyppt templates -s annual_review --all --json
+prettyppt generate --demo -s annual_review -t A9 -o output/annual
+prettyppt gallery -o gallery/index.html --pptx
+```
+
+为兼容早期版本，`templates` 和 `list_templates()` 默认返回 8 种核心风格对应的 80 个组合。命令行加 `--all`，Python 传入 `only_core=False` 即可查看全部 260 个组合。网页单文件可下载当前样例的 HTML 和输入 JSON。在线画廊和带 `templates/` 文件夹的离线包另有单份 PPTX 下载。
+
+## 用自己的内容
+
+- TXT、Markdown、CSV、DOCX、PPTX 和文本型 PDF 可直接提取文字。PDF 另装 `python -m pip install pypdf`。复杂图表和扫描件需要先读图或 OCR。CLI 不会自动总结文档、复原原稿版式或理解图片。
+- 需要保留图表、图片、备注或数据来源时，按[输入规范](references/brief.md)整理 JSON。可参考[完整产品介绍](examples/product-brief.json)、[原始资料](examples/materials.md)和[自由布局](examples/free-layout.json)。
+- 选择 `conservative` 保留版式家族，默认 `moderate` 按内容调整，`free` 可指定颜色与坐标。用 `--pages N` 严格检查页数。超出容量时会提示调整，单页默认省略封面。
+- 画廊、自带的 `--demo` 和 `get_template()` 使用虚构示例。把内容换成真实资料后，工具会按实际字段重排。样例中的装饰性数字或图形不会自动填入用户内容。请注意字体替换带来的差异，并在目标演示软件中查看最终文件。
+
+```bash
+prettyppt prepare -i notes.docx data.csv --purpose "经营复盘" -o materials.json
+# 由智能体阅读资料，按输入规范写出 brief.json
+prettyppt generate -i brief.json --mode moderate -o output/review
+prettyppt render -i output/review.deck.json -o output/revised.pptx
+```
+
+## Python 接口
 
 ```python
-import json
+from pathlib import Path
 from prettyppt import create_presentation, generate_html_deck, generate_pptx_deck
 
-brief = json.load(open("brief.json", encoding="utf-8"))
-deck = create_presentation(brief)  # auto / moderate / 按内容分页
-open("presentation.html", "w", encoding="utf-8").write(generate_html_deck(deck))
-generate_pptx_deck(deck, "presentation.pptx")
+brief = {
+    "title": "交接工作坊", "purpose": "新同事培训",
+    "sections": [{"title": "交接前先做什么", "bullets": ["整理项目资料", "标记最新结论", "列出待确认事项"]}]
+}
+deck = create_presentation(brief, style_id="A6")
+Path("training.html").write_text(generate_html_deck(deck), encoding="utf-8")
+generate_pptx_deck(deck, "training.pptx")
 ```
 
-## 修改与页数
+## 开发与验证
 
 ```bash
-prettyppt render -i presentation.deck.json -o revised.pptx
-prettyppt generate -i brief.json --pages 10 -o presentation
-```
-
-`--pages` 是严格页数检查，包含封面。内容放不下时会要求 Agent 调整资料结构，不静默删内容或补空白页。来源进入 PPTX 备注和源文件；观众需要知道的限制应放在正文。
-
-## 验证与开发
-
-```bash
-pip install -e .
+python -m pip install -e .
 python -m unittest discover -s tests -v
 python scripts/sync_agent_docs.py
-python -m prettyppt.cli gallery -o prettyppt/viewers/gallery.html
+python scripts/build_viewers.py
+python scripts/verify_templates.py --output build/examples --pptx
 ```
 
-HTML 和 PPTX 共用资料模型与分页逻辑，采用不同的视觉渲染方式。自由档按指定的布局坐标、配色和自定义元素渲染。PPTX 的文字、表格与图表保持可编辑，但不等同于 HTML 视觉效果。中文字体在不同电脑上可能发生替换；交付前仍应查看目标软件的实际渲染。自动结构检查不能代替视觉检查。
+已安装 Playwright 和浏览器时，设置环境变量 `PRETTYPPT_BROWSER_TESTS=1` 可运行额外的放映版测试。`scripts/verify_templates.py --output build/visual --recommended --visual` 可生成 26 份代表性放映稿。随包发布的四张装饰配图为本项目生成的示意素材。
 
-v0.2 的 `generate` 要求输入资料；仅生成样例时显式使用 `--demo`。`get_template()` 返回带示例标识的模板参考，生产内容使用 `create_presentation()`。
-
-[MIT License](LICENSE)
+[MIT License](LICENSE) · [反馈问题](https://github.com/TeacherXuAI/prettyppt/issues)

@@ -9,9 +9,9 @@ import math
 import re
 
 from .models import Presentation, Slide, CardItem, MetricItem, Theme
-from .layout import compose, LayoutError, LAYOUTS, TEXT_LAYOUTS, CARD_LAYOUTS, METRIC_LAYOUTS, units
-from ..templates.catalog import template_spec, DEFAULT_STYLES, FAMILIES
-from ..templates.styles import CORE_STYLES, ALL_STYLES
+from .layout import compose, LayoutError, readable_color, TEXT_LAYOUTS, CARD_LAYOUTS, METRIC_LAYOUTS, units
+from ..templates.catalog import template_spec, DEFAULT_STYLES, FAMILIES, resolve_style
+from ..templates.styles import ALL_STYLES
 from ..templates.scenarios import SCENARIOS
 
 KEYWORDS = {
@@ -50,6 +50,14 @@ def validate_brief(brief):
         raise ValueError("Brief must be a JSON object")
     if not _string(brief.get("title", ""), "title").strip():
         raise ValueError("Brief needs a title")
+    for key in ("purpose", "audience", "subtitle", "scenario_id", "style_id", "mode"):
+        if key in brief:
+            _string(brief[key], key)
+    for key in ("is_demo", "cover"):
+        if key in brief and not isinstance(brief[key], bool):
+            raise ValueError(key + " must be a boolean")
+    if "design" in brief and not isinstance(brief["design"], dict):
+        raise ValueError("design must be an object")
     sections = brief.get("sections")
     if not isinstance(sections, list) or not sections:
         raise ValueError("Brief needs a non-empty sections array")
@@ -59,7 +67,7 @@ def validate_brief(brief):
         prefix = "sections[%d]." % i
         if not _string(section.get("title", ""), prefix + "title").strip():
             raise ValueError(prefix + "title is required")
-        for key in ("body", "subtitle", "role", "notes", "image_url", "layout"):
+        for key in ("body", "subtitle", "role", "notes", "eyebrow", "footer", "image_url", "layout"):
             if key in section:
                 _string(section[key], prefix + key)
         for key in ("bullets", "sources"):
@@ -102,7 +110,7 @@ def validate_brief(brief):
                     raise ValueError("Element colours must use #RRGGBB")
         table = section.get("table")
         if table is not None:
-            if not isinstance(table, dict) or not table.get("headers") or not isinstance(table.get("rows"), list):
+            if not isinstance(table, dict) or not isinstance(table.get("headers"), list) or not table["headers"] or not isinstance(table.get("rows"), list):
                 raise ValueError(prefix + "table requires headers and rows")
             width = len(table["headers"])
             if width > 6 or any(not isinstance(v, str) for v in table["headers"]):
@@ -118,6 +126,8 @@ def validate_brief(brief):
         if chart is not None:
             if not isinstance(chart, dict) or not isinstance(chart.get("categories"), list) or not chart["categories"] or not all(isinstance(v, str) for v in chart["categories"]):
                 raise ValueError("Chart requires text categories")
+            if "unit" in chart:
+                _string(chart["unit"], prefix + "chart.unit")
             if chart.get("kind", "bar") not in ("bar", "column", "line"):
                 raise ValueError("Chart kind must be bar, column or line")
             if not isinstance(chart.get("series"), list) or not 1 <= len(chart["series"]) <= 3:
@@ -133,12 +143,14 @@ def validate_brief(brief):
 
 def _chunk_text(text, limit):
     # Wrapping preserves every character. Newline boundaries are retained.
-    result, current = [], ""
+    result, current, used = [], "", 0
     for char in text:
-        if current and units(current + char) > limit:
+        width = units(char)
+        if current and used + width > limit:
             result.append(current)
-            current = ""
+            current, used = "", 0
         current += char
+        used += width
     if current:
         result.append(current)
     return result
@@ -165,6 +177,8 @@ def _layout(section, spec, mode, index):
         return "image"
     if section.get("metrics"):
         choices = [family["metrics"], "metric_ledger", "metric_columns"]
+        if len(section["metrics"]) > 3 and choices[0] in ("hero_metric", "metric_impact"):
+            choices[0] = "metric_columns"
         if mode == "moderate" and (len(section["metrics"]) > 3 or any(units(m["label"]) > 16 for m in section["metrics"])):
             return "metric_ledger"
         return choices[index % len(choices)] if mode == "free" else choices[0]
@@ -194,7 +208,9 @@ def _layout(section, spec, mode, index):
 
 def _section_slides(section, spec, mode, index):
     layout = _layout(section, spec, mode, index)
-    base = dict(slide_type=section.get("role", "narrative"), title=section["title"], sources=section.get("sources", []), notes=section.get("notes", ""), layout=layout)
+    base = dict(slide_type=section.get("role", "narrative"), title=section["title"], sources=section.get("sources", []),
+                notes=section.get("notes", ""), eyebrow=section.get("eyebrow", ""),
+                footer=section.get("footer", ""), layout=layout)
     if section.get("elements"):
         return [Slide(**base, elements=deepcopy(section["elements"]))]
     body = "\n".join(v for v in (section.get("subtitle"), section.get("body")) if v)
@@ -210,7 +226,7 @@ def _section_slides(section, spec, mode, index):
             if section.get("layout"):
                 item_section["layout"] = section["layout"]
             item_layout = _layout(item_section, spec, mode, index)
-            capacity = 4 if item_layout == "matrix" else 3
+            capacity = 4
             for start in range(0, len(items), capacity):
                 slides.append(Slide(**dict(base, layout=item_layout), **{key: items[start:start + capacity]}))
     if section.get("table"):
@@ -286,6 +302,7 @@ def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto"
     style_id = brief.get("style_id", "auto") if style_id == "auto" else style_id
     if style_id == "auto":
         style_id = DEFAULT_STYLES[scenario_id]
+    style_id = resolve_style(style_id)
     spec = template_spec(scenario_id, style_id)
     theme = get_theme(style_id)
     if brief.get("design"):
@@ -295,9 +312,13 @@ def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto"
         if set(brief["design"]) - allowed:
             raise ValueError("Unknown design override")
         for key, value in brief["design"].items():
-            if key.endswith("color") and not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            if not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
                 raise ValueError("Design colours must use #RRGGBB")
             setattr(theme, key, value)
+    if mode == "free":
+        for key in ("text_color", "accent_color", "secondary_accent"):
+            if key not in brief.get("design", {}):
+                setattr(theme, key, readable_color(getattr(theme, key), theme.bg_color))
     deck = Presentation(title=brief["title"], scenario_id=scenario_id, style_id=style_id, theme=theme, mode=mode, template_id=spec["id"], purpose=purpose, audience=brief.get("audience", ""), is_demo=bool(brief.get("is_demo", False)), decisions={"scenario_reason": reason, "template": spec["name"], "design_principle": spec["principle"], "page_policy": "按内容容量分页，保留全部输入章节", "mode": mode})
     if pages != 1 and brief.get("cover", True):
         deck.slides.append(Slide(slide_type="cover", title=brief["title"], subtitle=brief.get("subtitle", ""), eyebrow=brief.get("audience", ""), layout=spec["cover_layout"]))
@@ -312,7 +333,7 @@ def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto"
             if deck.slides[index].slide_type == "cover" or deck.slides[index].elements:
                 raise
             deck.slides[index:index + 1] = _split_overflow(deck.slides[index])
-    if pages is not None and (not isinstance(pages, int) or pages < 1 or len(deck.slides) != pages):
-        raise ValueError("Content needs %d slides; requested %s. Have the Agent edit sections to that length; content was not dropped." % (len(deck.slides), pages))
+    if pages is not None and (isinstance(pages, bool) or not isinstance(pages, int) or pages < 1 or len(deck.slides) != pages):
+        raise ValueError("当前资料需要 %d 页，指定了 %s 页。请调整章节或页数，内容没有被删减。" % (len(deck.slides), pages))
     deck.decisions["slide_count"] = len(deck.slides)
     return deck

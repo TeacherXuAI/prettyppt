@@ -1,9 +1,9 @@
 """
 PrettyPPT: Universal AI-Agent Presentation Toolkit
-80+ Curated Aesthetic Templates, Multi-Scenario Prompts & Multi-Format Slide Generation.
+26 styles, 10 scenarios, editable PowerPoint and standalone HTML.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __author__ = "PrettyPPT Team"
 
 from prettyppt.core.models import Presentation, Slide, Theme
@@ -25,3 +25,5 @@ __all__ = [
 from prettyppt.core.planner import create_presentation
 from prettyppt.templates.catalog import list_templates, template_spec
 __all__ += ["create_presentation", "list_templates", "template_spec"]
+from prettyppt.core.visual import generate_visual_pptx
+__all__ += ["generate_visual_pptx"]

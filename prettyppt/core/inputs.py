@@ -74,9 +74,15 @@ def text_brief(materials, purpose):
 def load_brief(paths, purpose=''):
     if len(paths) == 1 and Path(paths[0]).suffix.lower() == '.json':
         path = Path(paths[0]).resolve()
-        brief = json.loads(path.read_text(encoding='utf-8'))
+        brief = json.loads(path.read_text(encoding='utf-8-sig'))
+        if not isinstance(brief, dict):
+            raise ValueError('JSON 输入应是包含 title 和 sections 的对象')
+        if 'slides' in brief and 'sections' not in brief:
+            raise ValueError('已分页的 .deck.json 请使用 prettyppt render -i 文件 -o 输出.pptx')
         if brief.get('schema') == 'prettyppt.materials.v1':
             return text_brief(brief['materials'], purpose or brief.get('purpose', ''))
+        from .planner import validate_brief
+        validate_brief(brief)
         for section in brief.get('sections', []):
             if section.get('image_url') and not Path(section['image_url']).is_absolute():
                 section['image_url'] = str((path.parent / section['image_url']).resolve())

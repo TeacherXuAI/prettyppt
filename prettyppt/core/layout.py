@@ -3,6 +3,7 @@
 Text is wrapped before export so both renderers use the same line breaks. This
 module raises on content that cannot fit; callers must paginate, never clip it.
 """
+from functools import lru_cache
 import math
 import re
 import unicodedata
@@ -17,8 +18,63 @@ LAYOUTS = CARD_LAYOUTS | TEXT_LAYOUTS | METRIC_LAYOUTS | COVER_LAYOUTS | {"table
 class LayoutError(ValueError):
     pass
 
+def _rgb(color):
+    return tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def _luminance(color):
+    channels = (level / 255.0 for level in _rgb(color))
+    linear = (v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in channels)
+    return sum(a * b for a, b in zip(linear, (.2126, .7152, .0722)))
+
+
+def contrast_ratio(foreground, background):
+    light, dark = sorted((_luminance(foreground), _luminance(background)), reverse=True)
+    return (light + .05) / (dark + .05)
+
+
+def mix_color(a, b, fraction):
+    return "#%02X%02X%02X" % tuple(
+        round(x + (y - x) * fraction) for x, y in zip(_rgb(a), _rgb(b))
+    )
+
+
+@lru_cache(maxsize=512)
+def readable_color(foreground, background, minimum=4.5):
+    """Preserve the palette when possible, adapting ink to the actual surface.
+
+    Several themes specify dark ink for a light panel on a dark canvas.
+    Native text and chart labels can sit directly on the canvas instead.
+    """
+    if contrast_ratio(foreground, background) >= minimum:
+        return foreground
+    target = max(("#000000", "#FFFFFF"), key=lambda c: contrast_ratio(c, background))
+    for step in range(1, 50):
+        candidate = mix_color(foreground, target, step / 50)
+        if contrast_ratio(candidate, background) >= minimum:
+            return candidate
+    return target
+
+
+@lru_cache(maxsize=2048)
+def _character_width(char):
+    # Uppercase Latin headings and numbers are substantially wider than
+    # lowercase prose in common Chinese presentation fonts.
+    if unicodedata.east_asian_width(char) in "WF" or char in "MW@%—–·『』「」…":
+        return 1.0
+    if char.isspace():
+        return .33
+    if char == "I":
+        return .4
+    if char.isupper():
+        return .76
+    if char.isdigit():
+        return .68
+    return .57
+
+
 def units(text):
-    return sum(1.0 if unicodedata.east_asian_width(c) in "WF" else (0.33 if c.isspace() else 0.57) for c in text)
+    return sum(map(_character_width, text))
 
 def wrap_text(text, capacity):
     """Preserve characters, including long Latin words and CJK, without ellipsis."""
@@ -53,7 +109,7 @@ def wrap_text(text, capacity):
                 current += char
         lines.append(current)
     # Avoid a single orphan character on short headings/subtitles.
-    if len(lines) == 2 and units(lines[-1]) < capacity * .3 and units(lines[0]) > capacity * .7:
+    if "\n" not in str(text) and len(lines) == 2 and units(lines[-1]) < capacity * .3 and units(lines[0]) > capacity * .7:
         joined = "".join(lines)
         target = units(joined) / 2
         cut = 1
@@ -120,7 +176,7 @@ def compose(pres, slide, index):
             c.line(88, 195, 190, t.accent_color, 5)
             c.text(slide.eyebrow or "", 88, 230, 205, 200, 23, t.accent_color)
         else:
-            c.text(slide.eyebrow or "", x, max(65, y - 85), w, 55, 20, t.accent_color)
+            c.text(slide.eyebrow or "", x, max(65, y - 85), w, 60, 20, t.accent_color)
         if layout in ("cover_report", "cover_framework"):
             c.line(88, 110, 1264, t.accent_color, 3)
         c.text(slide.title, x, y, w, h, size, t.accent_color if layout == "cover_impact" else t.text_color, True, align, "title")
@@ -159,7 +215,9 @@ def compose(pres, slide, index):
         else:
             render_text(c, slide, layout, body_y)
     # Provenance belongs in notes; only user-supplied footer or demo label appears.
-    footer = "演示示例 · 内容与数据为虚构占位" if pres.is_demo else slide.footer or ""
+    footer = slide.footer or ""
+    if pres.is_demo:
+        footer = "演示示例 · 内容与数据为虚构占位" + (" · " + footer if footer else "")
     c.text(footer, 88, 757, 1130, 28, 15, role="footer")
     c.text("%02d / %02d" % (index + 1, len(pres.slides)), 1225, 757, 127, 28, 15, align="right", role="page_number")
     for node in c.nodes:
@@ -212,7 +270,7 @@ def render_cards(c, slide, layout, y):
             offset = 72 if layout in ("steps", "numbered_rows") else 0
             if offset:
                 c.text(str(i + 1).zfill(2), 88, row_y, 60, row_h - 12, 30, c.theme.accent_color)
-            c.text(title, 88 + offset, row_y, 340 - offset, row_h - 12, 25, bold=True)
+            c.text(title, 88 + offset, row_y, 380 - offset, row_h - 12, 25, bold=True)
             c.text(body, 500, row_y, 850, row_h - 12, 25)
             if i < n - 1:
                 c.line(88, row_y + row_h - 8, 1264, c.theme.accent_color)
@@ -225,7 +283,7 @@ def render_cards(c, slide, layout, y):
     else:
         columns = 2 if layout in ("matrix", "comparison", "contrast") else n
         rows = math.ceil(n / columns)
-        widths = [540, 315, 315] if layout == "editorial_columns" and n == 3 else [(1264 - 48 * (columns - 1)) / columns] * columns
+        widths = [470, 349, 349] if layout == "editorial_columns" and n == 3 else [(1264 - 48 * (columns - 1)) / columns] * columns
         for i, card in enumerate(cards):
             row, col = divmod(i, columns)
             x = 88 + sum(widths[:col]) + 48 * col
@@ -238,7 +296,7 @@ def render_cards(c, slide, layout, y):
                 c.line(x, cy + 65, w)
                 cy += 90
                 cell_h -= 90
-            c.text(title, x, cy, w, 115 if rows == 1 else 85, 28 if rows == 1 else 25, c.theme.accent_color, True)
+            c.text(title, x, cy, w, 120 if rows == 1 else 85, 28 if rows == 1 else 25, c.theme.accent_color, True, role="card_heading")
             c.text(body, x, cy + (125 if rows == 1 else 90), w, cell_h - (145 if rows == 1 else 110) - (col * 24 if layout == "quiet_columns" else 0), 25 if rows == 1 else 23)
 
 def render_metrics(c, slide, layout, y):
