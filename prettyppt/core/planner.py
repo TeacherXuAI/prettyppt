@@ -8,6 +8,7 @@ from copy import deepcopy
 import math
 import re
 
+from .direction import IMAGE_GUIDES, configure, kind_of, medium_for, recommend, review
 from .models import Presentation, Slide, CardItem, MetricItem, Theme
 from .layout import compose, LayoutError, readable_color, TEXT_LAYOUTS, CARD_LAYOUTS, METRIC_LAYOUTS, units
 from ..templates.catalog import template_spec, DEFAULT_STYLES, FAMILIES, resolve_style
@@ -50,7 +51,7 @@ def validate_brief(brief):
         raise ValueError("Brief must be a JSON object")
     if not _string(brief.get("title", ""), "title").strip():
         raise ValueError("Brief needs a title")
-    for key in ("purpose", "audience", "subtitle", "scenario_id", "style_id", "mode"):
+    for key in ("purpose", "audience", "subtitle", "scenario_id", "style_id", "mode", "medium", "direction", "palette_from"):
         if key in brief:
             _string(brief[key], key)
     for key in ("is_demo", "cover"):
@@ -67,9 +68,18 @@ def validate_brief(brief):
         prefix = "sections[%d]." % i
         if not _string(section.get("title", ""), prefix + "title").strip():
             raise ValueError(prefix + "title is required")
-        for key in ("body", "subtitle", "role", "notes", "eyebrow", "footer", "image_url", "layout"):
+        for key in ("body", "subtitle", "role", "notes", "eyebrow", "footer", "image_url", "layout", "image_role", "intent", "image_brief", "series", "alt"):
             if key in section:
                 _string(section[key], prefix + key)
+        if "focus" in section:
+            point = section["focus"]
+            if (not section.get("image_url") or not isinstance(point, list) or len(point) != 2
+                    or any(type(v) not in (int, float) or not 0 <= v <= 1 for v in point)):
+                raise ValueError(prefix + "focus requires an image and normalized [x, y]")
+        if "image_role" in section and section["image_role"] not in IMAGE_GUIDES:
+            raise ValueError(prefix + "unknown image_role")
+        if section.get("image_url") and section.get("image_role") == "none":
+            raise ValueError(prefix + "image_role none conflicts with image_url")
         for key in ("bullets", "sources"):
             if key in section and (not isinstance(section[key], list) or not all(isinstance(v, str) for v in section[key])):
                 raise ValueError(prefix + key + " must be an array of strings")
@@ -83,28 +93,38 @@ def validate_brief(brief):
                     allowed = {"title", "desc", "tag", "metric"} if key == "cards" else {"value", "label", "delta", "subtext"}
                     if set(item) - allowed or any(v is not None and not isinstance(v, str) for v in item.values()):
                         raise ValueError(prefix + key + " has unsupported fields or non-text values")
+        if "background" in section and not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(section["background"])):
+            raise ValueError(prefix + "background must use #RRGGBB")
         if section.get("elements"):
             if any(section.get(k) for k in ("body", "subtitle", "bullets", "cards", "metrics", "table", "chart", "image_url")):
                 raise ValueError("Custom elements must contain all visible content; do not mix with other section content")
             if not isinstance(section["elements"], list):
                 raise ValueError("elements must be an array")
             for node in section["elements"]:
-                if not isinstance(node, dict) or node.get("kind") not in ("text", "rect", "line", "image", "table", "chart"):
+                if not isinstance(node, dict) or node.get("kind") not in ("text", "rect", "ellipse", "line", "image", "table", "chart"):
                     raise ValueError("Unsupported custom element")
                 if any(not isinstance(node.get(k), (int, float)) or isinstance(node.get(k), bool) or not math.isfinite(node[k]) for k in ("x", "y", "w", "h")):
                     raise ValueError("Elements need finite numeric x/y/w/h")
                 if node["kind"] == "text":
                     _string(node.get("text"), "elements.text")
                     size = node.get("size", 28)
-                    if not isinstance(size, (int, float)) or not 14 <= size <= 140:
-                        raise ValueError("Custom text size must be 14–140")
+                    if not isinstance(size, (int, float)) or not 12 <= size <= 320:
+                        raise ValueError("Custom text size must be 12–320")
+                    if "line_height" in node and (not isinstance(node["line_height"], (int, float)) or not size <= node["line_height"] <= 810):
+                        raise ValueError("Custom line_height must be between font size and 810")
                     if node.get("align", "left") not in ("left", "center", "right"):
                         raise ValueError("Unknown text alignment")
+                if "rotation" in node:
+                    if (node["kind"] in ("table", "chart") or not isinstance(node["rotation"], (int, float))
+                            or not -180 <= node["rotation"] <= 180):
+                        raise ValueError("Use rotation between -180 and 180 on shapes, images or text")
+                if "crop" in node and not isinstance(node["crop"], bool):
+                    raise ValueError("crop must be a boolean")
                 if node["kind"] in ("table", "chart"):
                     validate_brief({"title": "custom", "sections": [{"title": "custom", node["kind"]: node.get("data")} ]})
                 if node["kind"] == "image":
                     _string(node.get("path"), "elements.path")
-                if node["kind"] in ("rect", "line") and "color" not in node:
+                if node["kind"] in ("rect", "line", "ellipse") and "color" not in node:
                     raise ValueError("Lines and rectangles need a color")
                 if "color" in node and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(node["color"])):
                     raise ValueError("Element colours must use #RRGGBB")
@@ -206,9 +226,11 @@ def _layout(section, spec, mode, index):
         return "statement"
     return family["text"]
 
-def _section_slides(section, spec, mode, index):
+def _section_slides(section, spec, mode, index, medium=None):
     layout = _layout(section, spec, mode, index)
-    base = dict(slide_type=section.get("role", "narrative"), title=section["title"], sources=section.get("sources", []),
+    if "background" in section and mode != "free":
+        raise ValueError("Page backgrounds require free mode")
+    base = dict(background=section.get("background"), slide_type=section.get("role", "narrative"), title=section["title"], sources=section.get("sources", []),
                 notes=section.get("notes", ""), eyebrow=section.get("eyebrow", ""),
                 footer=section.get("footer", ""), layout=layout)
     if section.get("elements"):
@@ -242,9 +264,16 @@ def _section_slides(section, spec, mode, index):
                 dst["values"] = src["values"][start:start + 8]
             slides.append(Slide(**dict(base, layout="chart"), chart=part))
     if section.get("image_url"):
-        slides.append(Slide(**dict(base, layout="image"), image_url=section["image_url"]))
+        # Keep a short caption and its picture together. Unusually dense
+        # captions keep their own page, with the same source information.
+        caption = bool(medium) and not bullets and units(body) <= 48 and body.count("\n") <= 1
+        slides.append(Slide(**dict(base, layout="image"), image_url=section["image_url"],
+                            body=body if caption else None))
+        if caption:
+            body = ""
     text_base = dict(base, layout=FAMILIES[spec["style_id"]]["text"] if slides else layout)
-    body_chunks = _chunk_text(body, 180 if bullets else 380)
+    capacity = {"stage": 116, "video": 95, "reading": 375, "meeting": 240}.get(medium, 380)
+    body_chunks = _chunk_text(body, min(180, capacity) if bullets else capacity)
     if not slides and len(body_chunks) <= 1 and len(bullets) <= 3:
         slides.append(Slide(**text_base, body=body, bullets=bullets))
     else:
@@ -286,7 +315,8 @@ def _split_overflow(slide):
         return [a, b]
     raise LayoutError("Page cannot fit; shorten its heading/value or supply an appropriate free layout: " + slide.title)
 
-def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto", mode=None, pages=None):
+def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto", mode=None, pages=None,
+                        direction=None, medium=None):
     brief = validate_brief(deepcopy(brief))
     purpose = purpose or brief.get("purpose", "")
     mode = mode or brief.get("mode", "moderate")
@@ -300,7 +330,19 @@ def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto"
     if scenario_id not in SCENARIOS:
         raise ValueError("Unknown scenario: " + str(scenario_id))
     style_id = brief.get("style_id", "auto") if style_id == "auto" else style_id
-    if style_id == "auto":
+    named_style = style_id != "auto"
+    brief["purpose"] = purpose
+    medium = medium_for(brief, medium)
+    if direction is None:
+        direction = brief.get("direction", "classic" if named_style or mode != "moderate" else "auto")
+    if direction == "auto":
+        direction = recommend(brief, scenario_id)[0]
+    directed = direction != "classic"
+    if directed and mode != "moderate":
+        raise ValueError("Use moderate mode with a design direction, or classic for free/conservative layouts")
+    if not directed and brief.get("palette_from"):
+        raise ValueError("palette_from requires a design direction")
+    if not named_style:
         style_id = DEFAULT_STYLES[scenario_id]
     style_id = resolve_style(style_id)
     spec = template_spec(scenario_id, style_id)
@@ -320,14 +362,44 @@ def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto"
             if key not in brief.get("design", {}):
                 setattr(theme, key, readable_color(getattr(theme, key), theme.bg_color))
     deck = Presentation(title=brief["title"], scenario_id=scenario_id, style_id=style_id, theme=theme, mode=mode, template_id=spec["id"], purpose=purpose, audience=brief.get("audience", ""), is_demo=bool(brief.get("is_demo", False)), decisions={"scenario_reason": reason, "template": spec["name"], "design_principle": spec["principle"], "page_policy": "按内容容量分页，保留全部输入章节", "mode": mode})
+    if directed:
+        configure(deck, brief, direction, medium, named_style)
     if pages != 1 and brief.get("cover", True):
         deck.slides.append(Slide(slide_type="cover", title=brief["title"], subtitle=brief.get("subtitle", ""), eyebrow=brief.get("audience", ""), layout=spec["cover_layout"]))
-    for i, section in enumerate(brief["sections"]):
-        deck.slides.extend(_section_slides(section, spec, mode, i))
+    sections = brief["sections"]
+    if directed and brief.get("storylines"):
+        stories = brief["storylines"]
+        if not isinstance(stories, dict):
+            raise ValueError("storylines must be an object")
+        order = stories.get(direction)
+        if order is not None:
+            if (not isinstance(order, list) or any(type(x) is not int for x in order)
+                    or sorted(order) != list(range(1, len(sections)+1))):
+                raise ValueError("Every storyline must use each section exactly once, starting at 1")
+            sections = [sections[i-1] for i in order]
+    for i, section in enumerate(sections):
+        parts = _section_slides(section, spec, mode, i, medium if directed else None)
+        if directed:
+            for s in parts:
+                fields = ["series", "intent"]
+                if not section.get("image_url") or s.image_url:
+                    fields.extend(["image_role", "image_brief", "alt", "focus"])
+                s.art = {key: section[key] for key in fields if section.get(key)}
+        deck.slides.extend(parts)
+    counts, series = {}, {}
     index = 0
     while index < len(deck.slides):
+        slide = deck.slides[index]
+        if directed:
+            kind = kind_of(slide)
+            variation = counts.get(kind, 0)
+            if slide.art.get("series"):
+                variation = series.setdefault((kind, slide.art["series"]), variation)
+            slide.art["variation"] = variation
         try:
-            compose(deck, deck.slides[index], index)
+            compose(deck, slide, index)
+            if directed:
+                counts[kind] = counts.get(kind, 0) + 1
             index += 1
         except LayoutError:
             if deck.slides[index].slide_type == "cover" or deck.slides[index].elements:
@@ -336,4 +408,6 @@ def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto"
     if pages is not None and (isinstance(pages, bool) or not isinstance(pages, int) or pages < 1 or len(deck.slides) != pages):
         raise ValueError("当前资料需要 %d 页，指定了 %s 页。请调整章节或页数，内容没有被删减。" % (len(deck.slides), pages))
     deck.decisions["slide_count"] = len(deck.slides)
+    if directed:
+        review(deck)
     return deck

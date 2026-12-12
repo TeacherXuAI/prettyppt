@@ -1,0 +1,73 @@
+{
+  "title": "桥西菜场 · 九点结束，指的是什么？",
+  "audience": "居民",
+  "cover": false,
+  "is_demo": true,
+  "purpose": "用同一晚的虚构记录，讨论夜场试营方案。",
+  "mode": "free",
+  "style_id": "C8",
+  "sections": [
+    {
+      "title": "收摊的时候，她又开了灯。",
+      "background": "#071513",
+      "notes": "两张场景图由 AI 生成，仅用于示范氛围与机位。实际议事请换成可核对时间和地点的现场记录。",
+      "footer": "AI 情境图",
+      "elements": [
+        {"kind": "image", "x": 0.0, "y": 0.0, "w": 1440.0, "h": 746.1, "path": "assets/opening.jpg", "alt": "AI 情境图，傍晚摊主开灯准备继续营业", "crop": true},
+        {"kind": "text", "x": 79.2, "y": 61.2, "w": 675.0, "h": 31.95, "text": "桥西菜场　 /　 试营第一晚", "size": 22.5, "color": "#F9F1DF", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "text", "x": 75.6, "y": 270.0, "w": 396.0, "h": 90.32, "text": "18:00", "size": 64.8, "color": "#FFC37C", "bold": false, "align": "left", "font": "Georgia", "line_height": 83.59},
+        {"kind": "text", "x": 72.0, "y": 370.8, "w": 531.0, "h": 185.37, "text": "收摊的时候，\n她又开了灯。", "size": 66.6, "color": "#F9F1DF", "bold": true, "align": "left", "font": "Songti SC", "line_height": 89.24},
+        {"kind": "text", "x": 79.2, "y": 682.2, "w": 850.5, "h": 31.95, "text": "六个摊位，试着多开三小时。", "size": 22.5, "color": "#F9F1DF", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 29.03}
+      ]
+    },
+    {
+      "title": "九点，算结束了吗？",
+      "background": "#071513",
+      "notes": "停在这里，请听众先说出自己理解的“结束”。",
+      "elements": [
+        {"kind": "text", "x": 0.0, "y": 86.4, "w": 1440.0, "h": 34.44, "text": "停 止 售 卖", "size": 24.3, "color": "#FFC37C", "bold": false, "align": "center", "font": "PingFang SC", "line_height": 31.35},
+        {"kind": "text", "x": 201.6, "y": 131.4, "w": 468.0, "h": 429.39, "text": "21", "size": 310.5, "color": "#F9F1DF", "bold": false, "align": "right", "font": "Georgia", "line_height": 400.55},
+        {"kind": "text", "x": 634.5, "y": 169.2, "w": 171.0, "h": 336.24, "text": ":", "size": 243.0, "color": "#FFC37C", "bold": false, "align": "center", "font": "Georgia", "line_height": 313.47},
+        {"kind": "text", "x": 780.3, "y": 131.4, "w": 468.0, "h": 429.39, "text": "00", "size": 310.5, "color": "#F9F1DF", "bold": false, "align": "left", "font": "Georgia", "line_height": 400.55},
+        {"kind": "rect", "x": 0.0, "y": 531.9, "w": 1440.0, "h": 0.9, "color": "#516F65"},
+        {"kind": "ellipse", "x": 713.7, "y": 525.6, "w": 12.6, "h": 12.6, "color": "#FFC37C"},
+        {"kind": "text", "x": 0.0, "y": 583.2, "w": 1440.0, "h": 71.7, "text": "九点，算结束了吗？", "size": 51.3, "color": "#F9F1DF", "bold": false, "align": "center", "font": "Songti SC", "line_height": 66.18}
+      ]
+    },
+    {
+      "title": "清运车开出了菜场。",
+      "background": "#071513",
+      "notes": "两张场景图由 AI 生成，仅用于示范氛围与机位。实际议事请换成可核对时间和地点的现场记录。",
+      "footer": "AI 情境图",
+      "elements": [
+        {"kind": "image", "x": 0.0, "y": 0.0, "w": 1440.0, "h": 746.1, "path": "assets/departure.jpg", "alt": "AI 情境图，空置走道尽头隐约可见红色车灯", "crop": true},
+        {"kind": "text", "x": 79.2, "y": 61.2, "w": 675.0, "h": 31.95, "text": "桥西菜场　 /　 试营第一晚", "size": 22.5, "color": "#F9F1DF", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "text", "x": 75.6, "y": 270.0, "w": 396.0, "h": 90.32, "text": "21:38", "size": 64.8, "color": "#FFC37C", "bold": false, "align": "left", "font": "Georgia", "line_height": 83.59},
+        {"kind": "text", "x": 72.0, "y": 370.8, "w": 531.0, "h": 185.37, "text": "清运车\n开出了菜场。", "size": 66.6, "color": "#F9F1DF", "bold": true, "align": "left", "font": "Songti SC", "line_height": 89.24},
+        {"kind": "text", "x": 79.2, "y": 682.2, "w": 850.5, "h": 31.95, "text": "离停止售卖，已经过去了 38 分钟。", "size": 22.5, "color": "#F9F1DF", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 29.03}
+      ]
+    },
+    {
+      "title": "下次的告示上，能不能写两个时间？",
+      "background": "#EFE9D9",
+      "notes": "供邻里讨论的草案。首晚清运车离场时间不代表此后的承诺时间。",
+      "footer": "AI 情境图",
+      "elements": [
+        {"kind": "image", "x": 0.0, "y": 0.0, "w": 419.4, "h": 746.1, "path": "assets/aisle.jpg", "alt": "AI 情境图，清场后的走道", "crop": true},
+        {"kind": "text", "x": 500.4, "y": 64.8, "w": 684.0, "h": 33.2, "text": "桥西菜场 · 邻里议事", "size": 23.4, "color": "#223933", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 30.19},
+        {"kind": "rect", "x": 1234.8, "y": 57.6, "w": 104.4, "h": 48.6, "color": "#9C411E"},
+        {"kind": "text", "x": 1234.8, "y": 64.8, "w": 104.4, "h": 33.2, "text": "拟  稿", "size": 23.4, "color": "#FFF6DC", "bold": true, "align": "center", "font": "PingFang SC", "line_height": 30.19},
+        {"kind": "text", "x": 495.0, "y": 154.8, "w": 859.5, "h": 170.43, "text": "下次的告示上，\n能不能写两个时间？", "size": 62.1, "color": "#223933", "bold": true, "align": "left", "font": "Songti SC", "line_height": 81.97},
+        {"kind": "rect", "x": 498.6, "y": 387.0, "w": 846.9, "h": 1.8, "color": "#223933"},
+        {"kind": "rect", "x": 498.6, "y": 468.0, "w": 846.9, "h": 0.9, "color": "#91A094"},
+        {"kind": "rect", "x": 498.6, "y": 548.1, "w": 846.9, "h": 1.8, "color": "#223933"},
+        {"kind": "text", "x": 502.2, "y": 405.9, "w": 369.0, "h": 44.37, "text": "停止售卖", "size": 31.5, "color": "#223933", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 40.63},
+        {"kind": "text", "x": 982.8, "y": 402.3, "w": 229.5, "h": 51.82, "text": "21:00", "size": 36.9, "color": "#223933", "bold": false, "align": "right", "font": "Georgia", "line_height": 47.6},
+        {"kind": "text", "x": 1231.2, "y": 416.7, "w": 108.9, "h": 30.7, "text": "拟维持", "size": 21.6, "color": "#223933", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 27.86},
+        {"kind": "text", "x": 502.2, "y": 485.1, "w": 441.0, "h": 44.37, "text": "清运车最晚离场", "size": 31.5, "color": "#9C411E", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 40.63},
+        {"kind": "text", "x": 1000.8, "y": 485.1, "w": 339.3, "h": 44.37, "text": "待商议", "size": 31.5, "color": "#9C411E", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 40.63},
+        {"kind": "text", "x": 502.2, "y": 591.3, "w": 811.8, "h": 78.41, "text": "首晚的记录只能告诉我们车何时离开。\n大家希望几点以前完成清运？", "size": 24.3, "color": "#223933", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 37.66}
+      ]
+    }
+  ]
+}

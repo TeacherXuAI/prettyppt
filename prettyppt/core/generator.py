@@ -155,13 +155,17 @@ def _html_node(node, theme):
     esc = lambda s: html.escape(str(s), quote=True)
     position = "position:absolute;left:%spx;top:%spx;width:%spx;height:%spx;" % tuple(node[k] for k in ("x", "y", "w", "h"))
     kind = node["kind"]
+    if node.get("rotation"):
+        position += "transform:rotate(%sdeg);" % node["rotation"]
+    if kind == "ellipse":
+        position += "border-radius:50%;"
     if kind == "text":
         style = position + "font-size:%spx;line-height:%spx;color:%s;font-weight:%s;text-align:%s;font-family:'%s','Noto Sans CJK SC',sans-serif;white-space:pre;" % (node["size"], node["line_height"], node["color"], 700 if node["bold"] else 400, node["align"], node["font"])
         return '<div class="text" data-role="%s" style="%s">%s</div>' % (esc(node.get("role", "body")), esc(style), html.escape(str(node["text"])))
-    if kind in ("line", "rect"):
+    if kind in ("line", "rect", "ellipse"):
         return '<div aria-hidden="true" style="%sbackground:%s"></div>' % (position, esc(node["color"]))
     if kind == "image":
-        return '<img alt="%s" style="%sobject-fit:contain" src="%s">' % (esc(node.get("alt", "用户提供的图片")), position, _image_data(node["path"]))
+        return '<img alt="%s" style="%sobject-fit:%s" src="%s">' % (esc(node.get("alt", "用户提供的图片")), position, "cover" if node.get("crop") else "contain", _image_data(node["path"]))
     if kind == "table":
         rows = _table_cells(node["data"], node["w"], node["h"])
         table = '<table style="%sborder-collapse:collapse;table-layout:fixed;font-size:23px;color:%s">' % (position, readable_color(theme.text_color, theme.bg_color))
@@ -196,7 +200,7 @@ def generate_html_deck(pres: Presentation) -> str:
     theme = pres.theme
     if not pres.slides:
         raise LayoutError("A presentation must contain at least one slide")
-    use_content_styles = pres.mode != "free" and not is_showcase(pres)
+    use_content_styles = pres.mode != "free" and not pres.decisions.get("direction") and not is_showcase(pres)
 
     # Validate source data and native layout capacity. The separate HTML layout
     # also needs browser rendering checks before delivery.
@@ -218,10 +222,12 @@ def generate_html_deck(pres: Presentation) -> str:
         nodes = composed_nodes_per_slide[i]
 
         # Free composition must honour the requested coordinates and colours.
-        if pres.mode == "free" or slide.layout == "custom" or slide.elements:
-            content = "".join(_html_node(n, theme) for n in nodes)
+        if pres.mode == "free" or slide.layout == "custom" or slide.elements or "variation" in slide.art:
+            from dataclasses import replace
+            page_theme = replace(theme, bg_color=slide.background or theme.bg_color)
+            content = "".join(_html_node(n, page_theme) for n in nodes)
             slide_html = f"""
-            <section class="slide {is_active}" id="slide-{i}" data-index="{i}" data-layout="{html.escape(slide.layout or '')}" aria-label="{html.escape(slide.title, quote=True)}" style="width:1440px;height:810px;position:absolute;left:0;top:0;background:{theme.bg_color};overflow:hidden;">
+            <section class="slide {is_active}" id="slide-{i}" data-index="{i}" data-layout="{html.escape(slide.layout or '')}" aria-label="{html.escape(slide.title, quote=True)}" style="width:1440px;height:810px;position:absolute;left:0;top:0;background:{page_theme.bg_color};overflow:hidden;">
               {content}
             </section>
             """
@@ -384,16 +390,19 @@ def generate_pptx_deck(pres: Presentation, output_path: str) -> bool:
         for i, source in enumerate(pres.slides):
             nodes = native_nodes(pres, source, compose(pres, source, i))
             free = pres.mode == "free" or source.layout == "custom"
-            ink = pres.theme.text_color if free else native_ink(pres.theme)
+            from dataclasses import replace
+            page_theme = replace(pres.theme, bg_color=source.background or pres.theme.bg_color)
+            ink = native_ink(page_theme)
             slide = prs.slides.add_slide(prs.slide_layouts[6])
             slide.background.fill.solid()
-            slide.background.fill.fore_color.rgb = rgb(pres.theme.bg_color)
+            slide.background.fill.fore_color.rgb = rgb(page_theme.bg_color)
 
             for node in nodes:
                 x, y, w, h = [px(node[k]) for k in ('x', 'y', 'w', 'h')]
                 kind = node['kind']
                 if kind == 'text':
                     box = slide.shapes.add_textbox(x, y, w, h)
+                    box.rotation = node.get("rotation", 0)
                     tf = box.text_frame
                     tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
                     tf.word_wrap = False
@@ -413,6 +422,7 @@ def generate_pptx_deck(pres: Presentation, output_path: str) -> bool:
                 elif kind in ('line', 'rect', 'ellipse'):
                     shape_type = MSO_SHAPE.OVAL if kind == 'ellipse' else MSO_SHAPE.RECTANGLE
                     shape = slide.shapes.add_shape(shape_type, x, y, w, h)
+                    shape.rotation = node.get("rotation", 0)
                     shape.fill.solid()
                     shape.fill.fore_color.rgb = rgb(node['color'])
                     shape.line.fill.background()
@@ -431,7 +441,6 @@ def generate_pptx_deck(pres: Presentation, output_path: str) -> bool:
                         else:
                             picture_source = source_path
                     if node.get('crop'):
-                        # Only bundled decorative photos use fill-and-crop.
                         picture = slide.shapes.add_picture(picture_source, x, y, width=w, height=h)
                         ratio = max(w / iw, h / ih)
                         picture.crop_left = picture.crop_right = max(0, (1 - w / (iw * ratio)) / 2)
@@ -439,7 +448,10 @@ def generate_pptx_deck(pres: Presentation, output_path: str) -> bool:
                     else:
                         ratio = min(w / iw, h / ih)
                         pw, ph = int(iw * ratio), int(ih * ratio)
-                        slide.shapes.add_picture(picture_source, int(x + (w - pw) / 2), int(y + (h - ph) / 2), width=pw, height=ph)
+                        picture = slide.shapes.add_picture(picture_source, int(x + (w - pw) / 2), int(y + (h - ph) / 2), width=pw, height=ph)
+                    picture.rotation = node.get("rotation", 0)
+                    if node.get("alt"):
+                        picture._element.nvPicPr.cNvPr.set("descr", str(node["alt"]))
                 elif kind == 'table':
                     rows = _table_cells(node['data'], node['w'], node['h'])
                     table = slide.shapes.add_table(len(rows), len(rows[0]), x, y, w, h).table
@@ -452,7 +464,7 @@ def generate_pptx_deck(pres: Presentation, output_path: str) -> bool:
                             cell.margin_top = cell.margin_bottom = px(8)
                             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
                             cell.fill.solid()
-                            surface = pres.theme.bg_color
+                            surface = page_theme.bg_color
                             if not free:
                                 if r == 0:
                                     surface = pres.theme.accent_color

@@ -70,8 +70,13 @@ class Slide:
     chart: Optional[Dict[str, Any]] = None
     elements: List[Dict[str, Any]] = field(default_factory=list)
 
+    background: Optional[str] = None
+    art: Dict[str, Any] = field(default_factory=dict)
+
     def to_dict(self) -> Dict[str, Any]:
         return {
+            **({"background": self.background} if self.background else {}),
+            **({"art": self.art} if self.art else {}),
             "slide_type": self.slide_type,
             "title": self.title,
             "subtitle": self.subtitle,
@@ -156,6 +161,8 @@ class Presentation:
                 table=s.get("table"),
                 chart=s.get("chart"),
                 elements=s.get("elements", []),
+                background=s.get("background"),
+                art=s.get("art", {}),
             )
             slides.append(slide)
 

@@ -1,0 +1,109 @@
+{
+  "title": "桥西菜场 · 再开半小时，还差几单才保本？",
+  "audience": "经营者",
+  "cover": false,
+  "is_demo": true,
+  "purpose": "用同一晚的虚构记录，讨论夜场试营方案。",
+  "mode": "free",
+  "style_id": "W5",
+  "sections": [
+    {
+      "title": "再开半小时，还差几单才保本？",
+      "background": "#112FA8",
+      "notes": "本页按每单贡献 8 元、新增固定开支 120 元测算。两者均为假设。",
+      "elements": [
+        {"kind": "text", "x": 72.0, "y": 45.0, "w": 792.0, "h": 31.95, "text": "桥西菜场　 /　 夜间延时决策", "size": 22.5, "color": "#FFFFFF", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "text", "x": 872.1, "y": 45.0, "w": 495.9, "h": 31.95, "text": "测算范围　20:30 – 21:00", "size": 22.5, "color": "#FFFFFF", "bold": true, "align": "right", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "rect", "x": 72.0, "y": 98.1, "w": 1296.0, "h": 1.8, "color": "#FFFFFF"},
+        {"kind": "text", "x": 67.5, "y": 176.4, "w": 834.3, "h": 220.01, "text": "再开半小时，\n还差几单才保本？", "size": 84.6, "color": "#FFFFFF", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 105.75},
+        {"kind": "text", "x": 865.8, "y": 137.7, "w": 333.0, "h": 406.66, "text": "3", "size": 319.5, "color": "#B1D7FF", "bold": true, "align": "center", "font": "Helvetica Neue", "line_height": 361.03},
+        {"kind": "text", "x": 1188.0, "y": 330.3, "w": 168.3, "h": 118.89, "text": "单", "size": 85.5, "color": "#B1D7FF", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 110.3},
+        {"kind": "text", "x": 76.5, "y": 489.6, "w": 936.0, "h": 104.26, "text": "首晚 6 个摊位共成交 12 单。\n按本次假设，至少需要 15 单。", "size": 32.4, "color": "#D1E5FF", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 50.22},
+        {"kind": "rect", "x": 72.0, "y": 641.7, "w": 1296.0, "h": 0.9, "color": "#9CBBEF"},
+        {"kind": "text", "x": 72.0, "y": 675.0, "w": 564.3, "h": 31.95, "text": "仅测算最后半小时的新增收支", "size": 22.5, "color": "#FFFFFF", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "text", "x": 684.9, "y": 675.0, "w": 683.1, "h": 31.95, "text": "假设每单贡献 8 元，新增固定开支 120 元", "size": 22.5, "color": "#FFFFFF", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 29.03}
+      ]
+    },
+    {
+      "title": "12 单贡献的 96 元，能覆盖多少开支？",
+      "background": "#F0F3F6",
+      "notes": "按统一尺度画出 96 元和 24 元，各占固定开支的 80% 和 20%。",
+      "elements": [
+        {"kind": "text", "x": 72.0, "y": 45.0, "w": 792.0, "h": 31.95, "text": "收支拆解　 /　 六摊合计", "size": 22.5, "color": "#111933", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "text", "x": 872.1, "y": 45.0, "w": 495.9, "h": 31.95, "text": "测算　02", "size": 22.5, "color": "#111933", "bold": true, "align": "right", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "rect", "x": 72.0, "y": 98.1, "w": 1296.0, "h": 1.8, "color": "#111933"},
+        {"kind": "text", "x": 70.2, "y": 132.3, "w": 1299.6, "h": 81.63, "text": "12 单贡献的 96 元，能覆盖多少开支？", "size": 58.5, "color": "#111933", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 75.47},
+        {"kind": "rect", "x": 72.0, "y": 255.6, "w": 1296.0, "h": 1.8, "color": "#111933"},
+        {"kind": "text", "x": 754.2, "y": 272.7, "w": 613.8, "h": 34.44, "text": "新增固定开支　120 元", "size": 24.3, "color": "#111933", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 31.35},
+        {"kind": "rect", "x": 72.0, "y": 331.2, "w": 1036.8, "h": 181.8, "color": "#1539BB"},
+        {"kind": "rect", "x": 1108.8, "y": 331.2, "w": 259.2, "h": 181.8, "color": "#F4DFD7"},
+        {"kind": "text", "x": 99.0, "y": 364.5, "w": 172.8, "h": 120.14, "text": "96", "size": 86.4, "color": "#FFFFFF", "bold": true, "align": "left", "font": "Helvetica Neue", "line_height": 111.46},
+        {"kind": "text", "x": 225.0, "y": 414.0, "w": 606.6, "h": 40.64, "text": "元　已覆盖 80%", "size": 28.8, "color": "#FFFFFF", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 37.15},
+        {"kind": "text", "x": 1108.8, "y": 387.9, "w": 259.2, "h": 71.7, "text": "缺 24 元", "size": 51.3, "color": "#76280D", "bold": true, "align": "center", "font": "PingFang SC", "line_height": 66.18},
+        {"kind": "text", "x": 72.9, "y": 535.5, "w": 619.2, "h": 34.44, "text": "12 单 × 每单 8 元", "size": 24.3, "color": "#111933", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 31.35},
+        {"kind": "text", "x": 697.5, "y": 535.5, "w": 670.5, "h": 34.44, "text": "24 元 ÷ 每单 8 元 ＝ 3 单", "size": 24.3, "color": "#111933", "bold": true, "align": "right", "font": "PingFang SC", "line_height": 31.35},
+        {"kind": "rect", "x": 72.0, "y": 641.7, "w": 1296.0, "h": 0.9, "color": "#A2ACBE"},
+        {"kind": "text", "x": 72.0, "y": 675.0, "w": 1296.0, "h": 33.2, "text": "每单贡献指销售额扣除食材、包装等随单发生的成本后，可用于支付固定开支的金额。", "size": 23.4, "color": "#111933", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 30.19}
+      ]
+    },
+    {
+      "title": "每单多贡献 2 元，结果就变了。",
+      "background": "#F0F3F6",
+      "notes": "固定开支保持 120 元，固定单量为 12 单，只改变每单贡献。三种数值均用于情景测算。",
+      "elements": [
+        {"kind": "text", "x": 72.0, "y": 45.0, "w": 792.0, "h": 31.95, "text": "假设检验　 /　 同样卖出 12 单", "size": 22.5, "color": "#111933", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "text", "x": 872.1, "y": 45.0, "w": 495.9, "h": 31.95, "text": "测算　03", "size": 22.5, "color": "#111933", "bold": true, "align": "right", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "rect", "x": 72.0, "y": 98.1, "w": 1296.0, "h": 1.8, "color": "#111933"},
+        {"kind": "text", "x": 70.2, "y": 129.6, "w": 1296.0, "h": 81.63, "text": "每单多贡献 2 元，结果就变了。", "size": 58.5, "color": "#111933", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 75.47},
+        {"kind": "rect", "x": 72.0, "y": 396.0, "w": 1296.0, "h": 90.0, "color": "#DBE6FF"},
+        {"kind": "rect", "x": 72.0, "y": 305.1, "w": 1296.0, "h": 0.9, "color": "#111933"},
+        {"kind": "text", "x": 82.8, "y": 253.8, "w": 302.4, "h": 31.95, "text": "每单贡献", "size": 22.5, "color": "#505E76", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "text", "x": 406.8, "y": 253.8, "w": 302.4, "h": 31.95, "text": "12 单总贡献", "size": 22.5, "color": "#505E76", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "text", "x": 730.8, "y": 253.8, "w": 302.4, "h": 31.95, "text": "保本所需单量", "size": 22.5, "color": "#505E76", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "text", "x": 1054.8, "y": 253.8, "w": 302.4, "h": 31.95, "text": "扣除 120 元后", "size": 22.5, "color": "#505E76", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 29.03},
+        {"kind": "rect", "x": 72.0, "y": 395.1, "w": 1296.0, "h": 0.9, "color": "#9AA9C4"},
+        {"kind": "text", "x": 82.8, "y": 324.9, "w": 302.4, "h": 49.34, "text": "6 元", "size": 35.1, "color": "#111933", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "text", "x": 406.8, "y": 324.9, "w": 302.4, "h": 49.34, "text": "72 元", "size": 35.1, "color": "#111933", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "text", "x": 730.8, "y": 324.9, "w": 302.4, "h": 49.34, "text": "20 单", "size": 35.1, "color": "#111933", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "text", "x": 1054.8, "y": 324.9, "w": 302.4, "h": 49.34, "text": "−48 元", "size": 35.1, "color": "#111933", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "rect", "x": 72.0, "y": 485.1, "w": 1296.0, "h": 0.9, "color": "#9AA9C4"},
+        {"kind": "text", "x": 82.8, "y": 414.9, "w": 302.4, "h": 49.34, "text": "8 元　原假设", "size": 35.1, "color": "#1539BB", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "text", "x": 406.8, "y": 414.9, "w": 302.4, "h": 49.34, "text": "96 元", "size": 35.1, "color": "#1539BB", "bold": true, "align": "right", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "text", "x": 730.8, "y": 414.9, "w": 302.4, "h": 49.34, "text": "15 单", "size": 35.1, "color": "#1539BB", "bold": true, "align": "right", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "text", "x": 1054.8, "y": 414.9, "w": 302.4, "h": 49.34, "text": "−24 元", "size": 35.1, "color": "#1539BB", "bold": true, "align": "right", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "rect", "x": 72.0, "y": 575.1, "w": 1296.0, "h": 0.9, "color": "#9AA9C4"},
+        {"kind": "text", "x": 82.8, "y": 504.9, "w": 302.4, "h": 49.34, "text": "10 元", "size": 35.1, "color": "#111933", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "text", "x": 406.8, "y": 504.9, "w": 302.4, "h": 49.34, "text": "120 元", "size": 35.1, "color": "#111933", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "text", "x": 730.8, "y": 504.9, "w": 302.4, "h": 49.34, "text": "12 单", "size": 35.1, "color": "#111933", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "text", "x": 1054.8, "y": 504.9, "w": 302.4, "h": 49.34, "text": "正好保本", "size": 35.1, "color": "#1539BB", "bold": true, "align": "right", "font": "PingFang SC", "line_height": 45.28},
+        {"kind": "text", "x": 72.9, "y": 665.1, "w": 265.5, "h": 34.44, "text": "先核实每单贡献。", "size": 24.3, "color": "#111933", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 31.35},
+        {"kind": "text", "x": 299.7, "y": 665.1, "w": 1044.0, "h": 34.44, "text": "目前只有单量记录，还不能判断首晚实际盈亏。", "size": 24.3, "color": "#111933", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 31.35}
+      ]
+    },
+    {
+      "title": "建议改为自愿延时，再算一次。",
+      "background": "#F0F3F6",
+      "notes": "下一轮分开记录销售和支出，复盘后再讨论是否延时。",
+      "elements": [
+        {"kind": "rect", "x": 0.0, "y": 0.0, "w": 637.2, "h": 747.0, "color": "#102462"},
+        {"kind": "rect", "x": 64.8, "y": 64.8, "w": 507.6, "h": 1.8, "color": "#FFFFFF"},
+        {"kind": "text", "x": 64.8, "y": 86.4, "w": 507.6, "h": 34.44, "text": "下一晚　 /　 待决议", "size": 24.3, "color": "#FFFFFF", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 31.35},
+        {"kind": "text", "x": 64.8, "y": 221.4, "w": 512.1, "h": 95.3, "text": "建议改为", "size": 68.4, "color": "#FFFFFF", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 88.24},
+        {"kind": "text", "x": 64.8, "y": 311.4, "w": 512.1, "h": 95.3, "text": "自愿延时，", "size": 68.4, "color": "#B1D7FF", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 88.24},
+        {"kind": "text", "x": 64.8, "y": 401.4, "w": 512.1, "h": 95.3, "text": "再算一次。", "size": 68.4, "color": "#FFFFFF", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 88.24},
+        {"kind": "text", "x": 64.8, "y": 562.5, "w": 517.5, "h": 85.71, "text": "少开几个摊，场地开支未必会降。\n下一晚要把账分开记。", "size": 24.3, "color": "#D6E5FF", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 41.31},
+        {"kind": "text", "x": 714.6, "y": 82.8, "w": 630.0, "h": 34.44, "text": "交给现场的两项记录", "size": 24.3, "color": "#111933", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 31.35},
+        {"kind": "rect", "x": 714.6, "y": 160.2, "w": 653.4, "h": 2.7, "color": "#111933"},
+        {"kind": "text", "x": 714.6, "y": 187.2, "w": 71.1, "h": 55.54, "text": "01", "size": 39.6, "color": "#1539BB", "bold": true, "align": "left", "font": "Helvetica Neue", "line_height": 51.08},
+        {"kind": "text", "x": 784.8, "y": 185.4, "w": 578.7, "h": 55.54, "text": "摊主记每单贡献", "size": 39.6, "color": "#111933", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 51.08},
+        {"kind": "text", "x": 784.8, "y": 261.0, "w": 578.7, "h": 35.68, "text": "记录销售额、食材与包装等成本。", "size": 25.2, "color": "#414F67", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 32.51},
+        {"kind": "rect", "x": 714.6, "y": 352.8, "w": 653.4, "h": 2.7, "color": "#111933"},
+        {"kind": "text", "x": 714.6, "y": 379.8, "w": 71.1, "h": 55.54, "text": "02", "size": 39.6, "color": "#1539BB", "bold": true, "align": "left", "font": "Helvetica Neue", "line_height": 51.08},
+        {"kind": "text", "x": 784.8, "y": 378.0, "w": 578.7, "h": 55.54, "text": "场方记延时开支", "size": 39.6, "color": "#111933", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 51.08},
+        {"kind": "text", "x": 784.8, "y": 453.6, "w": 578.7, "h": 35.68, "text": "分开记录人工、照明、清运的新增费用。", "size": 25.2, "color": "#414F67", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 32.51},
+        {"kind": "rect", "x": 714.6, "y": 579.6, "w": 653.4, "h": 0.9, "color": "#98A7BD"},
+        {"kind": "text", "x": 714.6, "y": 611.1, "w": 653.4, "h": 38.16, "text": "复盘时再决定，是否保留最后半小时。", "size": 27.0, "color": "#111933", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 34.83}
+      ]
+    }
+  ]
+}

@@ -13,6 +13,8 @@ from prettyppt.core.inputs import load_brief, prepare_materials
 from prettyppt.core.planner import create_presentation
 from prettyppt.core.generator import generate_html_deck, generate_pptx_deck
 from prettyppt.core.models import Presentation
+from prettyppt.core.direction import DIRECTIONS, MEDIA, recommend
+from prettyppt.core.contact import build_contact
 from prettyppt.templates.registry import list_scenarios, list_styles, get_template
 from prettyppt.templates.catalog import list_templates, resolve_style, DEFAULT_STYLES
 from prettyppt.data.showcase import STYLE_DEFAULT_SCENARIO
@@ -20,6 +22,9 @@ from prettyppt.prompts.master_prompt import get_master_prompt
 
 
 def cmd_list(args):
+    for key, (name, description, *_) in DIRECTIONS.items():
+        print('%-12s %s  %s' % (key, name, description))
+    print()
     for scenario in list_scenarios():
         print('%-18s %s' % (scenario['id'], scenario['name_zh']))
     print('\n26 种演示风格（W1-W8 欧美 / C1-C8 国内职场 / A1-A10 色彩美学实验室，含 8 款核心精选）')
@@ -47,12 +52,19 @@ def cmd_generate(args):
             style = 'apple_titanium' if scenario == 'auto' else DEFAULT_STYLES.get(scenario, 'apple_titanium')
         if scenario == 'auto':
             scenario = STYLE_DEFAULT_SCENARIO.get(style, 'product_launch')
-        deck = get_template(scenario, style, mode=args.mode, pages=args.pages)
+        if args.direction and args.direction != 'classic':
+            from prettyppt.data.showcase import showcase_brief
+            brief = showcase_brief(scenario, style)
+            if args.style == 'auto':
+                brief.pop('style_id', None)
+            deck = create_presentation(brief, direction=args.direction, medium=args.medium, mode=args.mode, pages=args.pages)
+        else:
+            deck = get_template(scenario, style, mode=args.mode, pages=args.pages)
     else:
         if not args.input:
             raise ValueError('请通过 -i 提供资料或 brief.json。要生成虚构样例，请使用 --demo。')
         brief = load_brief(args.input, args.purpose or '')
-        deck = create_presentation(brief, purpose=args.purpose, scenario_id=args.scenario, style_id=args.style, mode=args.mode, pages=args.pages)
+        deck = create_presentation(brief, purpose=args.purpose, scenario_id=args.scenario, style_id=args.style, mode=args.mode, pages=args.pages, direction=args.direction, medium=args.medium)
     output = Path(args.output or 'presentation').expanduser()
     if output.suffix.lower() in ('.pptx', '.html'):
         output = output.with_suffix('')
@@ -61,6 +73,8 @@ def cmd_generate(args):
     formats = ['html', 'pptx'] if args.format == 'both' else [args.format]
     inputs = {Path(path).expanduser().resolve() for path in args.input or []}
     suffixes = ['.' + fmt for fmt in formats] + ['.deck.json']
+    if args.review:
+        suffixes.append('.review.html')
     if args.visual_pptx:
         suffixes.append('.visual.pptx')
     if any((output.parent / (output.name + ext)).resolve() in inputs for ext in suffixes):
@@ -87,8 +101,61 @@ def cmd_generate(args):
         visual = output.parent / (output.name + '.visual.pptx')
         generate_visual_pptx(deck, visual)
         print('放映版（每页为整图）：' + str(visual.resolve()))
+    info = deck.decisions.get('direction')
+    if info:
+        print('设计方向 %s  /  %s' % (info['name'], info['medium_name']))
+    if args.review:
+        report = output.parent / (output.name + '.review.html')
+        from urllib.parse import quote
+        downloads = {p.suffix[1:]: quote(p.name) for p in paths}
+        downloads['brief'] = quote(source.name)
+        report.write_text(build_contact([deck], [downloads]), encoding='utf-8')
+        print('逐页评审 ' + str(report.resolve()))
+        paths.insert(0, report.resolve())
     if args.open:
         webbrowser.open(paths[0].as_uri())
+
+
+def cmd_explore(args):
+    brief = load_brief(args.input, args.purpose or '')
+    if args.purpose:
+        brief['purpose'] = args.purpose
+    if brief.get("mode", "moderate") not in ("moderate", "适度", "中度"):
+        raise ValueError("explore 适用于 moderate 稿。已有独立方案时请用 prettyppt compare -i A.json B.json")
+    choices = args.directions or recommend(brief)
+    if len(set(choices)) != len(choices):
+        raise ValueError('请选不同的设计方向')
+    decks = [create_presentation(brief, direction=choice, medium=args.medium) for choice in choices]
+    _save_choices(args, decks, choices)
+
+
+def cmd_compare(args):
+    decks = [create_presentation(load_brief([p])) for p in args.input]
+    _save_choices(args, decks, ['option-%02d' % (i+1) for i in range(len(decks))])
+
+
+def _save_choices(args, decks, choices):
+    root = Path(args.output).expanduser().resolve()
+    protected = {Path(p).expanduser().resolve() for p in args.input}
+    targets = ['index.html'] + [name+ext for name in choices for ext in ('.html', '.pptx', '.deck.json')]
+    if any((root/name).resolve() in protected for name in targets):
+        raise ValueError('输出会覆盖原始资料，请使用不同的 -o 目录')
+    root.mkdir(parents=True, exist_ok=True)
+    links = []
+    for key, deck in zip(choices, decks):
+        files = {'pptx': key + '.pptx', 'html': key + '.html', 'brief': key + '.deck.json'}
+        links.append(files)
+        (root / files['html']).write_text(generate_html_deck(deck), encoding='utf-8')
+        generate_pptx_deck(deck, root / files['pptx'])
+        (root / files['brief']).write_text(deck.to_json(), encoding='utf-8')
+        info = deck.decisions.get('direction', {})
+        print('%s  %s  %d 页' % (key, info.get('name', deck.title), len(deck.slides)))
+    target = root / 'index.html'
+    target.write_text(build_contact(decks, links), encoding='utf-8')
+    print(str(target))
+    if args.open:
+        webbrowser.open(target.as_uri())
+
 
 
 def cmd_prepare(args):
@@ -131,7 +198,7 @@ def cmd_render(args):
 
 
 def cmd_preview(args):
-    viewer_path = Path(__file__).parent / 'viewers' / 'gallery.html'
+    viewer_path = Path(__file__).parent / 'viewers' / ('gallery.html' if args.classic else 'index.html')
     if not viewer_path.is_file():
         raise ValueError('Bundled gallery is missing; run prettyppt gallery --output gallery.html')
     webbrowser.open(viewer_path.resolve().as_uri())
@@ -175,12 +242,30 @@ def main(argv=None):
     gen.add_argument('-t', '--style', default='auto', help='完整风格 ID 或编号，例如 W1、C8、A10'); gen.add_argument('--mode', choices=['conservative', 'moderate', 'free', '保守', '适度', '自由'])
     gen.add_argument('--pages', type=int); gen.add_argument('-f', '--format', choices=['html', 'pptx', 'both'], default='both')
     gen.add_argument('-o', '--output'); gen.add_argument('--demo', action='store_true'); gen.add_argument('--open', action='store_true'); gen.set_defaults(func=cmd_generate)
+    gen.add_argument('--direction', choices=['auto', 'classic', *DIRECTIONS], help='自动选方向、经典模板或指定构图')
+    gen.add_argument('--medium', choices=MEDIA, help='演讲、视频、自读或会议')
+    gen.add_argument('--review', action='store_true', help='另存离线逐页评审与缩略图墙')
+    explore = sub.add_parser('explore', help='同一份资料试排多套方案，默认推荐三个方向')
+    explore.add_argument('-i', '--input', nargs='+', required=True)
+    explore.add_argument('-o', '--output', default='directions')
+    explore.add_argument('--directions', nargs='+', choices=DIRECTIONS)
+    explore.add_argument('--purpose')
+    explore.add_argument('--medium', choices=MEDIA)
+    explore.add_argument('--open', action='store_true')
+    explore.set_defaults(func=cmd_explore)
+    compare = sub.add_parser('compare', help='把多份独立输入稿排进同一面选样墙，支持自由布局')
+    compare.add_argument('-i', '--input', nargs='+', required=True)
+    compare.add_argument('-o', '--output', default='comparison')
+    compare.add_argument('--open', action='store_true')
+    compare.set_defaults(func=cmd_compare)
     prepare = sub.add_parser('prepare', help='提取资料，供 Agent 阅读与编排')
     prepare.add_argument('-i', '--input', nargs='+', required=True); prepare.add_argument('--purpose', default=''); prepare.add_argument('-o', '--output', default='materials.json'); prepare.set_defaults(func=cmd_prepare)
     render = sub.add_parser('render', help='重新渲染已修改的 .deck.json')
     render.add_argument('--visual-pptx', action='store_true', help='以全页图片形式渲染放映版 PPTX')
     render.add_argument('-i', '--input', required=True); render.add_argument('-o', '--output', required=True); render.set_defaults(func=cmd_render)
-    sub.add_parser('preview', help='打开离线模板画廊').set_defaults(func=cmd_preview)
+    preview = sub.add_parser('preview', help='打开离线选样器或经典画廊')
+    preview.add_argument('--classic', action='store_true')
+    preview.set_defaults(func=cmd_preview)
     gallery = sub.add_parser('gallery', help='导出 260 款全矩阵模板的离线画廊，可附可编辑 PPTX')
     gallery.add_argument('-o', '--output', default='gallery.html'); gallery.add_argument('--pptx', action='store_true'); gallery.add_argument('--open', action='store_true'); gallery.set_defaults(func=cmd_gallery)
     showcase = sub.add_parser('showcase', help='导出 26 款风格（W1-W8 / C1-C8 / A1-A10）完整 8 页延续页对照大赏')

@@ -121,20 +121,27 @@ def wrap_text(text, capacity):
             lines = [joined[:cut], joined[cut:]]
     return lines
 
+FONTS = ("PingFang SC", "Songti SC", "Arial", "Georgia", "Helvetica Neue")
+
+
 class Canvas:
     def __init__(self, theme):
         self.theme = theme
         self.nodes = []
         self.font = "Songti SC" if theme.id in ("editorial_luxury", "oriental_classical") else "PingFang SC"
 
-    def text(self, text, x, y, w, h, size=28, color=None, bold=False, align="left", role="body"):
+    def text(self, text, x, y, w, h, size=28, color=None, bold=False, align="left", role="body", font=None, line_height=None):
         if not text:
             return
         lines = wrap_text(str(text), w / (size * 1.04))
-        line_height = size * 1.42
+        if font is not None and font not in FONTS:
+            raise LayoutError("Choose a supported font")
+        line_height = size * 1.42 if line_height is None else line_height
+        if not isinstance(line_height, (int, float)) or not size <= line_height <= 810:
+            raise LayoutError("Invalid text line height")
         if len(lines) * line_height > h + 1:
             raise LayoutError("Text does not fit %s (%d lines in %.0fpx): %s" % (role, len(lines), h, str(text)[:45]))
-        self.nodes.append(dict(kind="text", text="\n".join(lines), x=x, y=y, w=w, h=h, size=size, line_height=line_height, color=color or self.theme.text_color, bold=bold, align=align, font=self.font, role=role))
+        self.nodes.append(dict(kind="text", text="\n".join(lines), x=x, y=y, w=w, h=h, size=size, line_height=line_height, color=color or self.theme.text_color, bold=bold, align=align, font=font or self.font, role=role))
 
     def line(self, x, y, w, color=None, thickness=1):
         self.nodes.append(dict(kind="line", x=x, y=y, w=w, h=thickness, color=color or self.theme.accent_color))
@@ -155,12 +162,36 @@ def compose(pres, slide, index):
     for color in (t.bg_color, t.text_color, t.accent_color, t.secondary_accent):
         if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
             raise LayoutError("Theme colours must use #RRGGBB")
+    if slide.background is not None:
+        from dataclasses import replace
+        if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(slide.background)):
+            raise LayoutError("Invalid page background")
+        t = replace(t, bg_color=slide.background, text_color=readable_color(t.text_color, slide.background))
     c = Canvas(t)
     layout = slide.layout or ("cover_stage" if slide.slide_type == "cover" else "feature_columns" if slide.cards else "metric_columns" if slide.metrics else "report")
     if layout not in LAYOUTS:
         raise LayoutError("Unknown layout: " + layout)
     subtitle = slide.subtitle or ""
-    if layout in COVER_LAYOUTS:
+    directed = "variation" in slide.art and pres.decisions.get("direction", {}).get("id")
+    if directed:
+        from .directed_layout import draw
+        try:
+            slide.art["composition"] = draw(c, pres, slide)
+            slide.art.pop("fallback", None)
+        except LayoutError:
+            # Retain the full payload on a wide page when a narrow design fails.
+            from dataclasses import replace
+            clone = replace(slide, art={})
+            nodes = compose(pres, clone, index)
+            slide.art.update(composition="宽幅排版", fallback=True)
+            if pres.decisions["direction"]["medium"] == "video":
+                for n in nodes:
+                    for field in ("x", "y", "w", "h", "size", "line_height"):
+                        if field in n:
+                            n[field] *= .88
+                    n["x"] += 86
+            return nodes
+    elif layout in COVER_LAYOUTS:
         configs = {
             "cover_stage": (100, 225, 1220, 245, 76, "left", 104, 525, 1150),
             "cover_report": (150, 245, 1140, 235, 68, "left", 155, 555, 1040),
@@ -184,7 +215,9 @@ def compose(pres, slide, index):
     elif layout == "custom":
         for node in slide.elements:
             if node.get("kind") == "text":
-                c.text(node["text"], node["x"], node["y"], node["w"], node["h"], node.get("size", 28), node.get("color"), node.get("bold", False), node.get("align", "left"))
+                c.text(node["text"], node["x"], node["y"], node["w"], node["h"], node.get("size", 28), node.get("color"), node.get("bold", False), node.get("align", "left"), font=node.get("font"), line_height=node.get("line_height"))
+                if node.get("text") and node.get("rotation"):
+                    c.nodes[-1]["rotation"] = node["rotation"]
             else:
                 c.nodes.append(dict(node))
     else:
@@ -218,11 +251,15 @@ def compose(pres, slide, index):
     footer = slide.footer or ""
     if pres.is_demo:
         footer = "演示示例 · 内容与数据为虚构占位" + (" · " + footer if footer else "")
-    c.text(footer, 88, 757, 1130, 28, 15, role="footer")
-    c.text("%02d / %02d" % (index + 1, len(pres.slides)), 1225, 757, 127, 28, 15, align="right", role="page_number")
+    baseline = 672 if directed and pres.decisions["direction"]["medium"] == "video" else 757
+    footer_ink = readable_color(mix_color(t.bg_color, t.text_color, .76), t.bg_color) if directed or slide.background else t.text_color
+    c.text(footer, 88, baseline, 1130, 28, 15, color=footer_ink, role="footer")
+    c.text("%02d / %02d" % (index + 1, len(pres.slides)), 1225, baseline, 127, 28, 15, color=footer_ink, align="right", role="page_number")
     for node in c.nodes:
-        if node["kind"] not in ("text", "rect", "line", "image", "chart", "table"):
+        if node["kind"] not in ("text", "rect", "ellipse", "line", "image", "chart", "table"):
             raise LayoutError("Unsupported element kind")
+        if "rotation" in node and (not isinstance(node["rotation"], (int, float)) or not -180 <= node["rotation"] <= 180):
+            raise LayoutError("Invalid angle")
         if "color" in node and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(node["color"])):
             raise LayoutError("Element colours must use #RRGGBB")
         if not all(math.isfinite(float(node.get(k, 0))) for k in ("x", "y", "w", "h")):
@@ -331,3 +368,40 @@ def render_metrics(c, slide, layout, y):
             c.text(m.value, x, cy, width, 165, 58 if len(metrics) < 4 else 45, c.theme.text_color, True)
             c.line(x, cy + 184, width)
             c.text("\n".join(v for v in (m.label, m.delta, m.subtext) if v), x, cy + 210, width, available - 210 - (cy - y), 25)
+
+
+def typeset_display(text, capacity, display):
+    """Balance display lines while protecting Latin words, figures and punctuation."""
+    lines = []
+    for paragraph in text.split("\n"):
+        rest = paragraph
+        while units(rest) > capacity:
+            remaining = units(rest)
+            limit = remaining / math.ceil(remaining / capacity) if display else capacity
+            candidates = []
+            used = 0
+            for i, (a, b) in enumerate(zip(rest, rest[1:]), 1):
+                used += units(a)
+                if used > capacity:
+                    break
+                if (b in "，。；：！？、）》】”’…,.!?:;%％" or a in "（《【“‘(" or b.isspace()
+                        or (a.isascii() and b.isascii() and not a.isspace())):
+                    continue
+                cost = abs(used - limit)
+                if b in "到与和把让从" or a in "，。！？、":
+                    cost -= 1.5
+                if a in "与和把到从的" or b in "的了":
+                    cost += 2
+                if remaining - used < 1.9:
+                    cost += 3
+                candidates.append((cost, -i))
+            if not candidates:
+                # Very long identifiers still need to survive pagination.
+                lines.extend(wrap_text(rest, capacity))
+                break
+            cut = -min(candidates)[1]
+            lines.append(rest[:cut])
+            rest = rest[cut:]
+        else:
+            lines.append(rest)
+    return lines

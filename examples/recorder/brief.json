@@ -1,0 +1,71 @@
+{
+  "title": "口袋里的录音键",
+  "subtitle": "一次关于触感的设计评审",
+  "audience": "工业设计组",
+  "is_demo": true,
+  "medium": "meeting",
+  "purpose": "产品设计评审，讨论录音机的按钮要不要做得更高",
+  "storylines": {
+    "cinema": [1, 2, 3, 4, 5, 6],
+    "editorial": [3, 1, 2, 5, 4, 6],
+    "dossier": [4, 2, 1, 3, 5, 6],
+    "atlas": [1, 3, 2, 4, 5, 6],
+    "spatial": [5, 1, 3, 2, 4, 6],
+    "swiss": [4, 3, 1, 2, 5, 6]
+  },
+  "sections": [
+    {
+      "title": "一台录音机，\n只留一个键。",
+      "eyebrow": "FORM   /   整机",
+      "role": "context",
+      "body": "一端是麦克风，另一端是银色录音键。",
+      "image_url": "assets/whole.jpg", "image_role": "product", "focus": [0.4, 0.59],
+      "image_brief": "让挂绳、麦克风和按键同时入画，交代手指从哪一端接近。",
+      "alt": "橙色口袋录音机整机概念图",
+      "footer": "AI 概念图"
+    },
+    {
+      "title": "不看它，找得到吗？",
+      "role": "question",
+      "body": "试着把手伸进口袋，隔着手套按一次。",
+      "intent": "让听众用手模拟动作，先猜哪一步容易失手。"
+    },
+    {
+      "title": "指腹最先碰到哪里？",
+      "eyebrow": "DETAIL   /   按键",
+      "role": "problem",
+      "body": "金属键面低于外壳。指腹先碰到橙色边沿，再碰到按键。",
+      "image_url": "assets/close.jpg", "image_role": "detail", "focus": [0.51, 0.17],
+      "image_brief": "沿按键侧面取低角度，保留金属与外壳的高度差。",
+      "alt": "低于橙色边沿的金属录音键概念近景",
+      "footer": "AI 概念图"
+    },
+    {
+      "title": "戴上手套，首次按中的人少了",
+      "role": "evidence",
+      "metrics": [
+        {"value": "9 人", "label": "裸手按中", "subtext": "共 12 人参加"},
+        {"value": "5 人", "label": "戴手套按中", "subtext": "同一组 12 人"}
+      ],
+      "sources": ["虚构试用记录，首次尝试，每人每种条件各一次。"],
+      "intent": "比较同一组人在两种条件下的首次命中人数，不能据此认定差异由键高引起。"
+    },
+    {
+      "title": "把动作拆成三步",
+      "role": "process",
+      "cards": [
+        {"title": "找方向", "desc": "沿挂绳找到有按键的一端。"},
+        {"title": "摸边沿", "desc": "指腹接触外壳，寻找凹下去的圆面。"},
+        {"title": "按到底", "desc": "按下后，检查是否真的开始录音。"}
+      ],
+      "image_role": "diagram",
+      "image_brief": "示意手指从挂绳移动到按键的路径。"
+    },
+    {
+      "title": "要把按键抬高吗？",
+      "role": "decision",
+      "body": "先做两台仅键高不同的样机。",
+      "bullets": ["随机安排每个人先试哪一台。", "分别记录裸手和戴手套时的首次命中。", "再看放进口袋后，会不会意外启动。"]
+    }
+  ]
+}

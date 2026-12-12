@@ -37,7 +37,7 @@ def native_nodes(pres, slide, nodes):
     Do not decorate user-defined layouts. All coordinates use the same
     1440 x 810 grid as compose(). Panels precede their text in the z-order.
     """
-    if pres.mode == "free" or slide.layout == "custom" or slide.elements:
+    if pres.mode == "free" or slide.layout == "custom" or slide.elements or "variation" in slide.art:
         return nodes
 
     theme = pres.theme

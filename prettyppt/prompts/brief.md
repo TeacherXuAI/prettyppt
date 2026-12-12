@@ -15,7 +15,24 @@
 }
 ```
 
-`style_id` 兼容编号（例如 `"W2"`）和完整 ID（例如 `"goldman_institutional"`）。可用 `prettyppt list` 查看。默认自动选择每个场景的推荐风格。显式指定的风格优先。只有示例数据才使用 `"is_demo": true`，会显示虚构标识。
+`style_id` 兼容编号（例如 `"W2"`）和完整 ID（例如 `"goldman_institutional"`）。可用 `prettyppt list` 查看。指定经典风格且未指定方向时，使用相应的经典版式。只有示例数据才使用 `"is_demo": true`，会显示虚构标识。
+
+## 设计选样
+
+普通稿不指定风格时默认使用新的排版。顶层 `direction` 或命令行 `--direction` 任选其一，命令行优先。自由布局和保守模式使用 classic。方向与经典色彩可组合。顶层 `palette_from` 为本地图片路径，按色彩饱和度和面积选出强调色，再按背景调整可读性。它只用于新的排版。
+
+| direction | 适用的选材和转折 |
+| --- | --- |
+| cinema | 电影叙事。交替观察全景、停顿、特写和结果。 |
+| editorial | 杂志专题。尝试用一个细节或一句引文切入主题，再给出处。 |
+| dossier | 调查档案。从异常回查条件和凭据。小整数可按单位呈现人物或票据。 |
+| atlas | 科学图鉴。把特征、局部引线和整体对照起来。 |
+| spatial | 空间追踪。沿着路径或操作过程，放大关键环节。 |
+| swiss | 瑞士数据。先给差距，再用同尺度比较、数据表和行动收束。 |
+
+`medium` 可用 stage、video、reading 或 meeting。会按介质调整文字容量、字号或画面安全区。没有指定时按 purpose 推断，缺省为会议。原文不自动删减。
+
+`storylines` 使用从 1 开始的章节序号，封面不计入。同一方向须恰好使用每一节一次。未提供顺序的方向保留输入顺序。例如三章的内容可写成 `"storylines": {"cinema":[1,2,3],"dossier":[2,1,3]}`。可参考项目内 examples/recorder/brief.json。选样时不要在页眉中写死随顺序变化的页码。
 
 ## 每节可用的字段
 
@@ -26,7 +43,10 @@
 - `metrics`: `[{"value":"76%","label":"完成率","delta":"较上期增加 5 个百分点","subtext":"截至 6 月"}]`。value 保留单位，均来自原始资料。
 - `table`: `{"headers":["项目","当前值"],"rows":[["样本量",128],["完成率","76%"]]}`。每页自动拆分行数，支持 1–6 列；过宽或单元格过长须由 Agent 重新组织。
 - `chart`: `{"kind":"column","unit":"万元","categories":["一月","二月"],"series":[{"name":"收入","values":[20,25]}]}`。kind 为 bar/column/line，支持 1–3 组数值。自动按类别分页，保留所有数据。
-- `image_url` 本地图片路径。相对路径相对于 brief 文件目录；PNG/JPEG/GIF/WebP。图片按比例完整显示。
+- `image_url` 本地图片路径。相对路径相对于 brief 文件目录；PNG/JPEG/GIF/WebP。默认保留全图。新方向可把短正文和图放在一起，长正文及其他复杂载荷单独分页。
+- `image_role` 可选 scene 情境、product 产品、evidence 原始证据、compare 对比、diagram 图解、detail 局部、identity 视觉识别、none 不配图。只有 cinema 的 scene 会居中满裁。证据页应提供 sources。缺图时可写 image_brief 配合正文，选样器给补图提示。已经写明的文件路径必须有效。
+- `focus` 为本地图中的标注点，例如 `[0.4,0.59]` 表示从原图左上角向右 40%、向下 59%。图鉴和空间方向按图片实际显示区域绘制引线。证据图不叠加引线。`alt` 用来描述图中内容。
+- `intent` 记录让读者理解什么，`image_brief` 记录如何取景，出现在评审页。`series` 给需要保持构图的同类型页面相同的组名，适合相同口径、相同版式的连续对比。
 - `sources` 字符串数组，`notes` 字符串，进入 PPTX 备注和源文件，不自动出现在观众正文。
 - `mode` 可为 `conservative / moderate / free`。`design`、`layout` 和 `elements` 自定义仅用于 free。其他模式遇到自定义元素会明确报错。
 
@@ -42,7 +62,7 @@
 
 全稿可提供 `design` 覆盖 `bg_color / text_color / accent_color / secondary_accent`，颜色为 `#RRGGBB`。整体字体由主模板选择，默认中文使用 PingFang SC，宋体风格用 Songti SC；其他设备需有可替代中文字体。
 
-新构图使用 `elements`。画布 1440×810，常用安全区 x=88..1352、y=80..714，页码位于底部。每个元素包含 `kind, x, y, w, h`。文本另有 `text, size`（像素）、`color, bold, align`，kind 可为 text/line/rect/image/table/chart。image 使用本地 `path`，table/chart 使用 `data`，与上方格式相同。布局器检查边界和文字容量，文字保持可编辑。
+新构图使用 `elements`。画布 1440×810，常用安全区 x=88..1352、y=80..714，页码位于底部。每个元素包含 `kind, x, y, w, h`。文本另有 `text, size`（像素）、`color, bold, align`，kind 可为 text/line/rect/ellipse/image/table/chart。image 使用本地 `path`，table/chart 使用 `data`，与上方格式相同。布局器检查边界和文字容量，文字保持可编辑。
 
 ```json
 {"title":"本期观察","elements":[
@@ -51,6 +71,8 @@
   {"kind":"text","x":800,"y":420,"w":500,"h":180,"size":27,"text":"来自用户访谈的观察，需要进一步用试用结果验证。"}
 ]}
 ```
+
+可给每节设置 `background` 为 #RRGGBB。文本的 size 范围 12–320，line_height 为不小于字号的像素值。font 可用 PingFang SC、Songti SC、Arial、Georgia 或 Helvetica Neue。文字、图片和图形可指定中心顺时针旋转角度 rotation（-180 到 180），图片可用 crop 布尔值控制居中满裁。旋转后需额外检查边缘。放映与可编辑稿依赖本机字体。
 
 自由布局不会自动执行代码、访问远程 URL 或将用户资料发送给模型服务。自定义元素必须带实际内容，不能只提供“做漂亮一些”的布局描述。
 

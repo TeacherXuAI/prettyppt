@@ -1,0 +1,100 @@
+{
+  "title": "桥西菜场 · 下班后，菜场见。",
+  "audience": "活动策划",
+  "cover": false,
+  "is_demo": true,
+  "purpose": "用同一晚的虚构记录，讨论夜场试营方案。",
+  "mode": "free",
+  "style_id": "A6",
+  "sections": [
+    {
+      "title": "下班后，菜场见。",
+      "background": "#FFEDB2",
+      "notes": "红色番茄和蓝色摊篷构成识别色，食物内部藏着小菜场。番茄版画为 AI 概念插图。",
+      "footer": "AI 概念插图",
+      "elements": [
+        {"kind": "image", "x": 546.3, "y": 0.0, "w": 893.7, "h": 715.5, "path": "assets/poster.jpg", "alt": "一颗红色木刻番茄，果肉中藏着小菜场", "crop": true},
+        {"kind": "text", "x": 60.3, "y": 54.0, "w": 531.9, "h": 40.64, "text": "桥西菜场　／　夜场企划", "size": 28.8, "color": "#0F2991", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 37.15},
+        {"kind": "text", "x": 45.0, "y": 158.4, "w": 612.9, "h": 316.2, "text": "下班后，\n菜场见。", "size": 135.9, "color": "#0F2991", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 142.7},
+        {"kind": "text", "x": 63.9, "y": 553.5, "w": 535.5, "h": 45.62, "text": "番茄晚市　18:00 — 21:00", "size": 32.4, "color": "#0F2991", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 41.8},
+        {"kind": "rect", "x": 0.0, "y": 714.6, "w": 72.0, "h": 32.4, "color": "#0F2991"},
+        {"kind": "rect", "x": 144.0, "y": 714.6, "w": 72.0, "h": 32.4, "color": "#0F2991"},
+        {"kind": "rect", "x": 288.0, "y": 714.6, "w": 72.0, "h": 32.4, "color": "#0F2991"},
+        {"kind": "rect", "x": 432.0, "y": 714.6, "w": 72.0, "h": 32.4, "color": "#0F2991"},
+        {"kind": "rect", "x": 576.0, "y": 714.6, "w": 72.0, "h": 32.4, "color": "#0F2991"},
+        {"kind": "rect", "x": 720.0, "y": 714.6, "w": 72.0, "h": 32.4, "color": "#0F2991"},
+        {"kind": "rect", "x": 864.0, "y": 714.6, "w": 72.0, "h": 32.4, "color": "#0F2991"},
+        {"kind": "rect", "x": 1008.0, "y": 714.6, "w": 72.0, "h": 32.4, "color": "#0F2991"},
+        {"kind": "rect", "x": 1152.0, "y": 714.6, "w": 72.0, "h": 32.4, "color": "#0F2991"},
+        {"kind": "rect", "x": 1296.0, "y": 714.6, "w": 72.0, "h": 32.4, "color": "#0F2991"}
+      ]
+    },
+    {
+      "title": "跟着番茄走。",
+      "background": "#0F2991",
+      "notes": "将同一个图形缩小到导视牌和摊位号牌，保证远近两个尺度都能辨认。",
+      "footer": "AI 概念插图",
+      "elements": [
+        {"kind": "text", "x": 63.0, "y": 50.4, "w": 909.0, "h": 35.68, "text": "从街口到摊位　 /　 导视提案", "size": 25.2, "color": "#FFEDB5", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 32.51},
+        {"kind": "text", "x": 59.4, "y": 95.4, "w": 767.7, "h": 89.08, "text": "跟着番茄走。", "size": 63.9, "color": "#FFEDB5", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 82.43},
+        {"kind": "text", "x": 1035.9, "y": 53.1, "w": 333.9, "h": 80.85, "text": "街口看箭头\n进场认摊号", "size": 24.3, "color": "#FFEDB5", "bold": false, "align": "right", "font": "PingFang SC", "line_height": 38.88},
+        {"kind": "rect", "x": 104.76, "y": 290.94, "w": 743.4, "h": 287.1, "color": "#071756", "rotation": -7},
+        {"kind": "rect", "x": 90.95, "y": 274.5, "w": 743.4, "h": 287.1, "color": "#FFEDB5", "rotation": -7},
+        {"kind": "image", "x": 110.83, "y": 364.56, "w": 248.4, "h": 165.6, "path": "assets/tomato.jpg", "alt": "番茄主图", "crop": true, "rotation": -7},
+        {"kind": "text", "x": 376.35, "y": 350.04, "w": 216.9, "h": 120.14, "text": "晚市", "size": 86.4, "color": "#0F2991", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 111.46, "rotation": -7},
+        {"kind": "text", "x": 559.21, "y": 264.3, "w": 265.5, "h": 239.36, "text": "→", "size": 172.8, "color": "#0F2991", "bold": true, "align": "center", "font": "Arial", "line_height": 222.91, "rotation": -7},
+        {"kind": "rect", "x": 1013.05, "y": 231.31, "w": 283.5, "h": 414.0, "color": "#071756", "rotation": 7},
+        {"kind": "rect", "x": 1006.2, "y": 213.25, "w": 283.5, "h": 414.0, "color": "#FFEDB5", "rotation": 7},
+        {"kind": "rect", "x": 1031.12, "y": 199.16, "w": 28.35, "h": 20.7, "color": "#F7260C", "rotation": 7},
+        {"kind": "rect", "x": 1087.4, "y": 206.07, "w": 28.35, "h": 20.7, "color": "#F7260C", "rotation": 7},
+        {"kind": "rect", "x": 1143.67, "y": 212.98, "w": 28.35, "h": 20.7, "color": "#F7260C", "rotation": 7},
+        {"kind": "rect", "x": 1199.95, "y": 219.89, "w": 28.35, "h": 20.7, "color": "#F7260C", "rotation": 7},
+        {"kind": "rect", "x": 1256.23, "y": 226.8, "w": 28.35, "h": 20.7, "color": "#F7260C", "rotation": 7},
+        {"kind": "text", "x": 1024.91, "y": 251.29, "w": 283.5, "h": 33.2, "text": "桥西 · 番茄晚市", "size": 23.4, "color": "#0F2991", "bold": true, "align": "center", "font": "PingFang SC", "line_height": 30.19, "rotation": 7},
+        {"kind": "text", "x": 1011.17, "y": 281.05, "w": 283.5, "h": 197.49, "text": "06", "size": 154.8, "color": "#0F2991", "bold": true, "align": "center", "font": "Helvetica Neue", "line_height": 167.18, "rotation": 7},
+        {"kind": "image", "x": 1024.71, "y": 452.7, "w": 219.6, "h": 146.7, "path": "assets/tomato.jpg", "alt": "番茄主图", "crop": true, "rotation": 7}
+      ]
+    },
+    {
+      "title": "拎走一袋菜，也拎走今晚的菜单。",
+      "background": "#EF3016",
+      "notes": "以一张可带走的食谱卡延续现场主题。",
+      "footer": "AI 概念插图",
+      "elements": [
+        {"kind": "rect", "x": 100.26, "y": 97.44, "w": 520.2, "h": 589.5, "color": "#941C0D", "rotation": -7},
+        {"kind": "rect", "x": 86.56, "y": 81.89, "w": 520.2, "h": 589.5, "color": "#FFEDB5", "rotation": -7},
+        {"kind": "text", "x": 96.44, "y": 132.37, "w": 190.8, "h": 34.44, "text": "番茄晚市", "size": 24.3, "color": "#0F2991", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 31.35, "rotation": -7},
+        {"kind": "text", "x": 301.73, "y": 104.4, "w": 235.8, "h": 34.44, "text": "今晚食谱　01", "size": 24.3, "color": "#0F2991", "bold": true, "align": "right", "font": "PingFang SC", "line_height": 31.35, "rotation": -7},
+        {"kind": "image", "x": 116.27, "y": 160.67, "w": 429.3, "h": 286.2, "path": "assets/tomato.jpg", "alt": "木刻番茄", "crop": true, "rotation": -7},
+        {"kind": "text", "x": 139.23, "y": 458.41, "w": 438.3, "h": 64.24, "text": "番茄鸡蛋面", "size": 45.9, "color": "#0F2991", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 59.21, "rotation": -7},
+        {"kind": "rect", "x": 144.7, "y": 533.68, "w": 438.3, "h": 2.7, "color": "#0F2991", "rotation": -7},
+        {"kind": "text", "x": 151.3, "y": 553.81, "w": 441.0, "h": 69.93, "text": "番茄炒出汁，添水煮面。\n淋入蛋液，煮熟，撒上葱花。", "size": 23.4, "color": "#0F2991", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 33.46, "rotation": -7},
+        {"kind": "text", "x": 745.2, "y": 111.6, "w": 616.5, "h": 36.92, "text": "摊位随赠　 /　 一张食谱", "size": 26.1, "color": "#FFEDB5", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 33.67},
+        {"kind": "text", "x": 737.1, "y": 229.5, "w": 673.2, "h": 323.72, "text": "拎走一袋菜，\n也拎走\n今晚的菜单。", "size": 88.2, "color": "#FFEDB5", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 104.96},
+        {"kind": "text", "x": 747.0, "y": 649.8, "w": 606.6, "h": 39.4, "text": "一张小卡，把晚市带进厨房。", "size": 27.9, "color": "#FFEDB5", "bold": false, "align": "left", "font": "PingFang SC", "line_height": 35.99}
+      ]
+    },
+    {
+      "title": "今晚，来拎一袋夏天。",
+      "background": "#FFEFBD",
+      "notes": "最后一次让番茄重新长到画外，让观众只记住一句话。",
+      "footer": "AI 概念插图",
+      "elements": [
+        {"kind": "rect", "x": 0.0, "y": 0.0, "w": 72.0, "h": 51.3, "color": "#0F2991"},
+        {"kind": "rect", "x": 144.0, "y": 0.0, "w": 72.0, "h": 51.3, "color": "#0F2991"},
+        {"kind": "rect", "x": 288.0, "y": 0.0, "w": 72.0, "h": 51.3, "color": "#0F2991"},
+        {"kind": "rect", "x": 432.0, "y": 0.0, "w": 72.0, "h": 51.3, "color": "#0F2991"},
+        {"kind": "rect", "x": 576.0, "y": 0.0, "w": 72.0, "h": 51.3, "color": "#0F2991"},
+        {"kind": "rect", "x": 720.0, "y": 0.0, "w": 72.0, "h": 51.3, "color": "#0F2991"},
+        {"kind": "rect", "x": 864.0, "y": 0.0, "w": 72.0, "h": 51.3, "color": "#0F2991"},
+        {"kind": "rect", "x": 1008.0, "y": 0.0, "w": 72.0, "h": 51.3, "color": "#0F2991"},
+        {"kind": "rect", "x": 1152.0, "y": 0.0, "w": 72.0, "h": 51.3, "color": "#0F2991"},
+        {"kind": "rect", "x": 1296.0, "y": 0.0, "w": 72.0, "h": 51.3, "color": "#0F2991"},
+        {"kind": "text", "x": 46.8, "y": 88.2, "w": 1386.0, "h": 159.78, "text": "今晚，来拎一袋夏天。", "size": 125.1, "color": "#0F2991", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 137.61},
+        {"kind": "image", "x": 269.1, "y": 238.5, "w": 896.4, "h": 507.6, "path": "assets/summer.jpg", "alt": "红色番茄版画局部", "crop": true},
+        {"kind": "text", "x": 63.0, "y": 619.2, "w": 197.1, "h": 111.46, "text": "桥西菜场\n番茄晚市", "size": 35.1, "color": "#0F2991", "bold": true, "align": "left", "font": "PingFang SC", "line_height": 53.7},
+        {"kind": "text", "x": 1134.0, "y": 617.4, "w": 234.0, "h": 108.47, "text": "18:00\n21:00", "size": 43.2, "color": "#0F2991", "bold": true, "align": "right", "font": "Helvetica Neue", "line_height": 51.84}
+      ]
+    }
+  ]
+}

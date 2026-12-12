@@ -1,4 +1,4 @@
 interface:
   display_name: "PrettyPPT"
-  short_description: "用现有资料生成可编辑 PPTX 和离线网页演示，支持 26 种风格"
+  short_description: "为同一份资料试排多种内页与配图，交付可编辑 PPTX 和离线演示"
   default_prompt: "用 $prettyppt 把这份资料做成一套给客户看的产品介绍，交付可编辑 PPTX 和网页演示。"

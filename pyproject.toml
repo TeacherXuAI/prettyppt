@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prettyppt"
-version = "0.3.0"
+version = "0.4.0"
 authors = [
   { name = "PrettyPPT Team" },
 ]
-description = "An agent skill and Python CLI for editable PowerPoint and offline HTML presentations in 26 styles across 10 scenarios."
+description = "An agent skill and Python CLI for editable PowerPoint and offline HTML presentations with six art directions and 26 classic styles."
 readme = "README.md"
 requires-python = ">=3.8"
 classifiers = [

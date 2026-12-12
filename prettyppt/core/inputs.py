@@ -83,6 +83,8 @@ def load_brief(paths, purpose=''):
             return text_brief(brief['materials'], purpose or brief.get('purpose', ''))
         from .planner import validate_brief
         validate_brief(brief)
+        if brief.get("palette_from"):
+            brief["palette_from"] = str((path.parent / brief["palette_from"]).resolve())
         for section in brief.get('sections', []):
             if section.get('image_url') and not Path(section['image_url']).is_absolute():
                 section['image_url'] = str((path.parent / section['image_url']).resolve())

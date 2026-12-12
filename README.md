@@ -1,20 +1,26 @@
 # PrettyPPT
 
-把资料和用途交给智能体，生成可编辑的 PowerPoint 和可离线放映的网页。也可以直接挑一套样例，下载后用 PowerPoint 或 WPS 修改。
+先看连续内页，再选怎么讲。把你的资料交给智能体或本地 Python 工具，比较几种讲法，交付原生可编辑 PowerPoint 和离线演示网页。
 
-[在线预览与单份下载](https://teacherxuai.github.io/prettyppt/) · [260 份可编辑 PPTX](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.3.0/prettyppt-v0.3.0-templates.zip) · [26 份放映版 PPTX](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.3.0/prettyppt-v0.3.0-visual.zip) · [离线画廊](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.3.0/prettyppt-v0.3.0-gallery.html) · [安装包](https://github.com/TeacherXuAI/prettyppt/releases/tag/v0.3.0)
+[菜市场的五种讲法](https://teacherxuai.github.io/prettyppt/) · [同一份产品资料的六种排版](https://teacherxuai.github.io/prettyppt/directions.html) · [下载 11 套新样稿与素材](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.4.0/prettyppt-v0.4.0-studio.zip) · [下载智能体技能](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.4.0/prettyppt-v0.4.0-skill.zip) · [版本说明](https://github.com/TeacherXuAI/prettyppt/releases/tag/v0.4.0)
 
-[![在 PrettyPPT 画廊里浏览封面、内页和场景](examples/template-layouts.png)](https://teacherxuai.github.io/prettyppt/)
+[![同一晚，五种讲法。查看连续内页、逐页建议与黑白构图](examples/studio.png)](https://teacherxuai.github.io/prettyppt/)
 
-画廊包含 26 种风格 × 10 个场景，共 260 份八页样例。可以搜索风格编号、筛选场景、展开全部内页，也可以从任一页开始放映。每个场景有一套虚构的演示内容，换风格时保留同一份内容，方便比较。实际制作时按你的资料分页。
+## 两个可以拆开看的例子
+
+**菜场收摊以后，时间花在哪儿？** 给场地方看，顺着一只编号桶从摊位走到装车点。给居民看，回到同一条走道，比较开灯和清运车离场的时刻。给摊主看，重新分组的 12 张小票解释了为什么有人白等。五套 [自由布局稿](examples/market) 各四页，按不同听众专门策划。网页里的「源文件」包含可修改的输入 JSON 和所需图像。
+
+**口袋里的录音键要不要抬高？** 让 [同一份输入](examples/recorder/brief.json) 分别用电影叙事、杂志专题、调查档案、科学图鉴、空间追踪和瑞士数据来讲。六套各七页，由同一排版引擎生成。图鉴版用引线定位按钮边缘，调查版把人数转为可数的人形标记，空间版沿着手指的动作展开。试试黑白构图、切换方向和放映。
+
+示例产品、情境和数据均为虚构。摄影感画面和番茄插画由 AI 生成。按键标注点、配图、段落和各方向的章节顺序由作者在输入稿中给出。工具根据这些信息排版，没有配置顺序时保留原文顺序。智能体负责理解资料与编辑内容。工具不会自行找图、生成图片或判断事实真伪。
 
 ## 给智能体一句话
 
 将下面这段话连同资料发给能读取文件、运行 Python 的智能体。把用途换成你的实际需求。
 
-> 请从 https://github.com/TeacherXuAI/prettyppt 安装 PrettyPPT，阅读项目根目录的 SKILL.md。根据附件做一份给潜在客户看的产品介绍，选择合适的风格，保留数据来源。检查每一页，交付可编辑的 PPTX、离线 HTML 和源文件。
+> 请从 https://github.com/TeacherXuAI/prettyppt 安装 PrettyPPT，阅读项目根目录的 SKILL.md。根据附件做一份给潜在客户看的产品介绍，根据听众给出三种不同的内页讲法，保留数据来源。自行选一版，说明配图思路并检查每一页，交付可编辑的 PPTX、离线 HTML 和源文件。
 
-也可以下载 [Skill 压缩包](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.3.0/prettyppt-v0.3.0-skill.zip)，解压后将整个 `prettyppt` 文件夹放入智能体支持的技能目录，或直接让它读取 [SKILL.md](SKILL.md)。安装 Python 包只会提供命令行和 Python 接口，技能发现方式由各智能体决定。
+也可以下载 [Skill 压缩包](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.4.0/prettyppt-v0.4.0-skill.zip)，解压后将整个 `prettyppt` 文件夹放入智能体支持的技能目录，或直接让它读取 [SKILL.md](SKILL.md)。安装 Python 包只会提供命令行和 Python 接口，技能发现方式由各智能体决定。
 
 PrettyPPT 在本地完成分页、渲染和导出，无需为它另配模型密钥。使用外部智能体时，资料的处理方式取决于所选智能体。
 
@@ -23,20 +29,22 @@ PrettyPPT 在本地完成分页、渲染和导出，无需为它另配模型密�
 建议使用 Python 3.12 和虚拟环境。已安装 Git 时运行以下命令，也可以下载 Release 的 wheel 文件后用 pip 安装。
 
 ```bash
-python -m pip install "git+https://github.com/TeacherXuAI/prettyppt.git@v0.3.0"
-prettyppt generate --demo -t W1 -o output/headphones
+python -m pip install "git+https://github.com/TeacherXuAI/prettyppt.git@v0.4.0"
+prettyppt list
 prettyppt preview
 ```
 
-第一份样例是耳机发布会。替换为自己的文件，指定用途即可自动匹配场景。也可以用 `-t C1` 指定风格。
+先运行 `preview` 看示例。拿自己的资料试排时，`explore` 默认推荐三种方向。用 `generate` 直接生成一稿。不指定经典风格的普通稿默认自动匹配方向。
 
 ```bash
-prettyppt generate -i materials.md --purpose "给新同事做项目培训" -o output/training
+prettyppt explore -i materials.md --purpose "给新同事做项目培训" -o output/options --open
+prettyppt generate -i materials.md --direction spatial --medium stage --review -o output/training
 prettyppt generate -i brief.json -s business_review -t C1 -o output/review
 ```
 
 | 生成文件 | 用途 |
 | --- | --- |
+| `.review.html` | 加 `--review` 生成单稿检查页。多稿比较用 `explore` 或 `compare` 打开的 index.html。 |
 | `.pptx` | 原生文字、形状、图表和表格可编辑。为了方便修改，部分排版与网页有差异。 |
 | `.html` | 单文件离线播放，保留网页特效与图片。支持键盘、触屏和打印 PDF。 |
 | `.deck.json` | 保留分页、布局、内容和来源。重新渲染时仍需能访问引用的本地图片。 |
@@ -51,7 +59,26 @@ python -m playwright install chromium
 prettyppt generate --demo -t C8 --visual-pptx -o output/keynote
 ```
 
-## 选风格与场景
+## 做自己的选样
+
+下载源码或解压技能包后，在项目目录试下面几种用法。
+
+```bash
+prettyppt explore -i examples/recorder/brief.json --directions cinema dossier atlas -o output/options
+prettyppt compare -i examples/market/A.json examples/market/B.json examples/market/E.json -o output/market
+prettyppt generate -i examples/recorder/brief.json --direction editorial --medium video --review -o output/film
+```
+
+- 一份普通输入用 `explore`。已有独立策划的多份稿子，用 `compare` 生成一面选样墙。每种方案都有对应的 HTML、可编辑 PPTX 与分页源文件。
+- 新方向支持 `cinema / editorial / dossier / atlas / spatial / swiss`。可按演讲、录屏、自读和会议使用 `--medium stage / video / reading / meeting`，调整文字容量与构图。与 `-t` 同用时，经典风格提供配色。只有 `-t` 或显式使用 `--direction classic` 时沿用原版流程。
+- 通过 [输入规范](references/brief.md) 指定图片角色、同机位组、标注坐标与图像取色。评审页会提示连续相近的构图、缺图、缺来源和高文字密度。它只作规则检查，仍需检查实际导出。
+- 下载自己的稿件时留意备注、来源和路径。HTML 与 PPTX 已嵌入图片；复制自己生成的 .deck.json 到另一台电脑时，需一并移动图片并更新路径。
+
+## 经典画廊
+
+[在线选模板](https://teacherxuai.github.io/prettyppt/gallery.html) · [260 份可编辑 PPTX](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.3.0/prettyppt-v0.3.0-templates.zip) · [26 份放映版](https://github.com/TeacherXuAI/prettyppt/releases/download/v0.3.0/prettyppt-v0.3.0-visual.zip)
+
+26 种经典风格和 10 个场景组成 260 份八页样例。它们保留在原来的下载包中。用 `prettyppt preview --classic` 可直接打开。
 
 | 场景 | 场景 ID | 可试的风格 | 画廊主题 |
 | --- | --- | --- | --- |
@@ -113,9 +140,11 @@ python -m pip install -e .
 python -m unittest discover -s tests -v
 python scripts/sync_agent_docs.py
 python scripts/build_viewers.py
+python scripts/build_studio.py build/studio --downloads
+prettyppt gallery -o build/studio/gallery.html --pptx
 python scripts/verify_templates.py --output build/examples --pptx
 ```
 
-已安装 Playwright 和浏览器时，设置环境变量 `PRETTYPPT_BROWSER_TESTS=1` 可运行额外的放映版测试。`scripts/verify_templates.py --output build/visual --recommended --visual` 可生成 26 份代表性放映稿。随包发布的四张装饰配图为本项目生成的示意素材。
+已安装 Playwright 和浏览器时，设置环境变量 `PRETTYPPT_BROWSER_TESTS=1` 可运行额外的放映版测试。`scripts/verify_templates.py --output build/visual --recommended --visual` 可生成 26 份代表性放映稿。经典版的四张装饰配图为本项目生成的示意素材。
 
 [MIT License](LICENSE) · [反馈问题](https://github.com/TeacherXuAI/prettyppt/issues)
