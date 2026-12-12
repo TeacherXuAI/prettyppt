@@ -139,7 +139,7 @@ def picture_plan(s, key):
 def review(deck):
     """Review the actual geometry. Keep findings separate from slide content."""
     from .layout import compose
-    info = deck.decisions["direction"]
+    info = deck.decisions.get("edition") or deck.decisions["direction"]
     pages, signatures, notices = [], [], []
     images = Counter(s.image_url for s in deck.slides if s.image_url)
     for i, s in enumerate(deck.slides):
@@ -164,7 +164,11 @@ def review(deck):
         amount = sum(units(n["text"]) for n in nodes if n["kind"] == "text" and n.get("role") not in ("footer", "page_number"))
         if amount > (110 if info["medium"] in ("stage", "video") else 250):
             warnings.append("这页文字较密。可将背景材料移到备注，保留关键限定。")
-        pages.append(dict(layout=s.art["composition"], image=picture_plan(s, info["id"]),
+        guide = picture_plan(s, info["id"])
+        if "edition" in deck.decisions:
+            from .editions import picture_note
+            guide = picture_note(deck, s, nodes, guide)
+        pages.append(dict(layout=s.art["composition"], image=guide,
                           intent=s.art.get("intent") or INTENTS.get(s.slide_type, s.title), warnings=warnings))
     if len(pages) >= 5 and len(set(signatures)) < 3 and not all(s.art.get("series") for s in deck.slides):
         notices.append("整稿的阅读节奏相近，可以考虑变化景别，或增加一页结论。")

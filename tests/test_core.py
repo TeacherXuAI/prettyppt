@@ -48,7 +48,6 @@ class TestTemplates(unittest.TestCase):
 
     def test_twenty_six_styles_and_distinct_inner_pages(self):
         from prettyppt.data.showcase import showcase_brief
-        from prettyppt.core.generator import _render_bespoke_slide
         styles = list_styles(only_core=False)
         self.assertEqual(len(styles), 26)
         self.assertEqual(len(list_templates(only_core=False)), 260)
@@ -60,10 +59,12 @@ class TestTemplates(unittest.TestCase):
             html = generate_html_deck(deck)
             self.assertNotIn('src="http', html)
             self.assertNotIn('gstatic.com', html)
-            # Verify every slide (cover + 7 continuation pages) renders via bespoke engine
-            slide_markups = [_render_bespoke_slide(sid, i, len(deck.slides), deck, s, []) for i, s in enumerate(deck.slides)]
-            self.assertTrue(all(m is not None for m in slide_markups), sid)
-            inner_signatures.add((slide_markups[1], slide_markups[2]))
+            self.assertEqual(html.count('<section class="slide '), 8)
+            self.assertTrue(all(s.art["composition"] for s in deck.slides))
+            # Ignore words, colour and the cover when comparing reading paths.
+            inner_signatures.add(tuple(tuple((n["kind"], n["x"], n["y"], n["w"], n["h"])
+                                             for n in compose(deck, s, i))
+                                       for i, s in enumerate(deck.slides) if i))
         self.assertEqual(len(inner_signatures), 26)
 
     def test_all_ten_scenarios_have_authentic_non_leaking_copy(self):

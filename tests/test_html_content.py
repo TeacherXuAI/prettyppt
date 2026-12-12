@@ -3,7 +3,8 @@ import unittest
 from html.parser import HTMLParser
 
 from prettyppt import create_presentation, generate_html_deck, get_template, list_styles
-from prettyppt.core.content_html import COVER_ART, is_showcase
+from prettyppt.core.content_html import is_showcase
+from prettyppt.core.layout import compose
 from prettyppt.core.models import Presentation
 
 
@@ -25,7 +26,7 @@ class SlideText(HTMLParser):
 
     def handle_data(self, data):
         if self.active:
-            self.pages[-1] += data
+            self.pages[-1] += data.replace("\n", "")
 
 
 class TestContentHTML(unittest.TestCase):
@@ -56,7 +57,8 @@ class TestContentHTML(unittest.TestCase):
                 markup = generate_html_deck(deck)
                 pages = SlideText(markup).pages
                 self.assertEqual(len(pages), len(deck.slides))
-                covers.add(markup.split('<div class="pp-art', 1)[1].split(">", 1)[0])
+                covers.add(tuple((n["kind"], n["x"], n["y"], n["w"], n["h"])
+                                 for n in compose(deck, deck.slides[0], 0)))
                 joined = "".join(pages)
                 for i in range(4):
                     for field in ("站点%d", "标识%d", "说明%d", "指标%d", "地点%d", "-%d℃", "变化%d", "注释%d"):
@@ -67,7 +69,7 @@ class TestContentHTML(unittest.TestCase):
                 for invented in ("演示示例", "已核验", "VERIFIED", "100%", "现场访谈", "行业背景",
                                  "交叉核验", "READY", "领先", "FlowAI", "数据溯源", "2026"):
                     self.assertNotIn(invented, joined)
-        self.assertEqual(len(covers), len(COVER_ART))
+        self.assertEqual(len(covers), 26)
 
     def test_sample_edits_do_not_recreate_fictional_comparisons(self):
         deck = get_template("annual_review", "apple_titanium")
@@ -92,4 +94,4 @@ class TestContentHTML(unittest.TestCase):
                         fields.extend(vars(item).values())
                     for field in fields:
                         if field:
-                            self.assertIn(field, page)
+                            self.assertIn(field.replace("\n", ""), page)

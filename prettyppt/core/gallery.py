@@ -1,13 +1,14 @@
 """Build self-contained, searchable galleries from the same briefs as the CLI."""
 
+import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from urllib.parse import quote
 
 from .generator import generate_html_deck, generate_pptx_deck
 from .planner import create_presentation
-from .render16 import _asset_uri
 from ..data.showcase import STYLE_DEFAULT_SCENARIO, showcase_brief
 from ..templates.catalog import list_templates
 from ..templates.scenarios import SCENARIOS
@@ -34,17 +35,45 @@ def _js(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
 
 
+_INLINE_IMAGE = re.compile(r"data:image/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/]+={0,2}")
+
+
+def _deduplicate_images(document, assets):
+    """Keep each distinct embedded image once across all styles and scenarios."""
+    def token(match):
+        uri = match.group(0)
+        digest = hashlib.sha256(uri.encode("ascii")).hexdigest()
+        key = "__PPT_ASSET_" + digest + "__"
+        assets.setdefault(key, uri)
+        return key
+    return _INLINE_IMAGE.sub(token, document)
+
+
+def _blank_brief(scenario, style, roles, medium):
+    """Construct an unfilled form from layout roles only. Never copy demo fields."""
+    sections = []
+    for role in roles:
+        if role == "cover":
+            continue
+        section = dict(role=role, title="", sources=[])
+        if role in ("solution", "process"):
+            section["cards"] = [dict(title="", desc="")]
+        elif role == "evidence":
+            section["metrics"] = [dict(value="", label="")]
+        elif role == "comparison":
+            section["table"] = dict(headers=["", ""], rows=[["", ""]])
+        else:
+            section.update(body="", bullets=[], image_url="")
+        sections.append(section)
+    return dict(scenario_id=scenario, style_id=style, direction="classic", medium=medium,
+                is_demo=False, title="", subtitle="", purpose="", audience="",
+                cover="cover" in roles, cover_image="", sections=sections)
+
+
 def _build(output_path, kind, only_core=False, pptx_dir=None):
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     records, styles, briefs, scenarios = [], {}, {}, {}
-    # Only store a repeated photo once. Omit unused photos in smaller collections.
-    photos = {
-        "__PPT_ASSET_W4__": _asset_uri("editorial.jpg"),
-        "__PPT_ASSET_W7__": _asset_uri("architecture.jpg"),
-        "__PPT_ASSET_W8__": _asset_uri("glass.jpg"),
-        "__PPT_ASSET_C8__": _asset_uri("ink.jpg"),
-    }
     assets = {}
     for spec in list_templates(only_core=only_core):
         sid, sc = spec["style_id"], spec["scenario_id"]
@@ -58,13 +87,13 @@ def _build(output_path, kind, only_core=False, pptx_dir=None):
         if not brief or not brief.get("is_demo"):
             raise ValueError("Missing fictional showcase brief for " + spec["id"])
         deck = create_presentation(brief)
-        document = generate_html_deck(deck)
-        for token, uri in photos.items():
-            if uri and uri in document:
-                document = document.replace(uri, token)
-                assets[token] = uri
-
+        document = _deduplicate_images(generate_html_deck(deck), assets)
+        edition = deck.decisions.get("edition") or {}
+        roles = [s.slide_type for s in deck.slides]
         record = dict(
+            roles=roles,
+            blank=_blank_brief(sc, sid, roles, edition.get("medium") or brief.get("medium") or "meeting"),
+            edition={k: edition[k] for k in ("name", "description", "pages") if k in edition},
             id=spec["id"], scenario_id=sc, style_id=sid, style_code=style["code"],
             pages=len(deck.slides), slide_titles=[s.title for s in deck.slides],
             recommended=STYLE_DEFAULT_SCENARIO[sid] == sc, html=document,
@@ -76,7 +105,7 @@ def _build(output_path, kind, only_core=False, pptx_dir=None):
                 raise OSError("Failed to export " + str(path))
             record["pptx"] = quote(Path(os.path.relpath(path, target.parent)).as_posix())
 
-        # The style is the only difference between briefs in the same scenario.
+        # Store each source once. The planner applies the selected style on export.
         # Keep editable input rather than the (non-renderable) template descriptor.
         content = {key: value for key, value in brief.items() if key != "style_id"}
         if briefs.setdefault(sc, content) != content:
@@ -112,133 +141,169 @@ _PAGE = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PrettyPPT · @@TITLE@@</title>
 <style>
-:root{--ink:#17191f;--muted:#626875;--line:#dce0e6;--accent:#4045dc;--paper:#f7f8fa}
+:root{--ink:#20211f;--muted:#62635d;--line:#d9d9d4;--accent:#be3c0c;--paper:#f7f7f4;--panel:#eeeee9}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
 body:has(dialog[open]){overflow:hidden}
 [hidden]{display:none!important}
 button,.button,input,select{font:inherit;color:inherit}
 button,.button,select{cursor:pointer}
-button,.button,select,input{background:white;border:1px solid var(--line);border-radius:9px;padding:8px 14px;line-height:1.5}
+button,.button,select,input{background:transparent;border:1px solid var(--line);border-radius:5px;padding:7px 12px;line-height:1.5}
 button,.button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:6px;white-space:nowrap;font-weight:550}
 button:hover,.button:hover,select:hover{border-color:var(--accent);color:var(--accent)}
-button:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:3px solid #737bf7;outline-offset:2px}
-button.primary{background:var(--accent);border-color:var(--accent);color:white}
-button.primary:hover{background:#2e32bc}
-.frame{width:min(92%,1720px);margin:auto}
-header{background:white;border-bottom:1px solid var(--line)}
-.mast,.filters,.actions,.caption,.heading,.transport,.brand,.row{display:flex;align-items:center}
+button:disabled{opacity:.5;cursor:default}
+button.primary,.button.primary,button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+button.primary:hover,.button.primary:hover,button[aria-pressed=true]:hover{background:var(--accent);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.frame{width:min(93.2%,1760px);margin:auto}
+.mast,.filters,.actions,.caption,.heading,.transport,.brand,.row,.tools,.nav,.rate{display:flex;align-items:center}
 .mast,.filters,.caption,.heading,.row{justify-content:space-between;gap:12px}
-.mast{padding:22px 0;gap:20px}
-.brand{gap:10px;letter-spacing:-.8px;font:800 22px/1.1 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
-.brand svg{width:34px;height:34px}
-.brand span{margin-left:8px;border-left:1px solid var(--line);padding-left:18px;font-size:16px;letter-spacing:0;font-weight:650}
-#github{color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;padding:7px 0}
-#github:hover{color:var(--accent);text-decoration:underline}
-.search{margin-left:auto;min-width:0;width:min(360px,40vw);position:relative}
-.search svg{position:absolute;left:13px;top:10px;width:19px;height:19px;color:var(--muted)}
-.search input{background:var(--paper);width:100%;padding-left:40px}
-.filters{padding-bottom:20px;flex-wrap:wrap}
-#filters,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#filters button{border-color:transparent;background:transparent;padding:7px 12px;font-weight:500}
-#filters button:hover{background:#f2f3fc}
-#filters button[aria-pressed=true]{background:var(--ink);color:white}
+.mast{padding:16px 0;border-bottom:1px solid var(--line)}
+.brand{gap:10px;letter-spacing:-.8px;font:800 23px/1.1 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+.brand svg{width:30px;height:30px;color:var(--accent)}
+.brand span{margin-left:8px;border-left:1px solid var(--line);padding-left:16px;font:500 14px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:0;color:var(--muted)}
+.nav{gap:18px}
+.nav a{color:var(--ink);text-decoration:none;font-weight:550}
+.nav a:hover,.nav #studio{color:var(--accent)}
+.search{margin-left:auto;min-width:0;width:min(313px,32vw);position:relative}
+.search svg{position:absolute;left:13px;top:10px;width:18px;height:18px;color:var(--muted)}
+.search input{background:white;width:100%;padding-left:40px}
+.filters{padding:15px 0;border-bottom:1px solid var(--line)}
+#filters,.actions,.tools,.rate{gap:7px;flex-wrap:wrap}
+#filters{display:flex;align-items:center;gap:5px}
+#filters button{border-color:transparent;padding:7px 10px;font-weight:550}
+#filters button:not([aria-pressed=true]):hover{background:var(--panel)}
 #mobile-scene{display:none}
-#style-filter{max-width:100%;font-weight:500}
-.heading{margin:26px 0 20px;flex-wrap:wrap}
-h1{font-size:22px;letter-spacing:-.5px;line-height:1.3;margin:0}
+#style-filter{max-width:214px;font-weight:500;min-width:0;background:white}
+select{padding:7px 11px;font-weight:500;background:white}
+.heading{padding:20px 0 16px;flex-wrap:wrap;background:var(--paper)}
+@media(min-height:640px){
+  .heading{position:sticky;top:0;z-index:3}
+  .card{scroll-margin-top:150px}
+}
+h1{font-size:20px;letter-spacing:-.3px;line-height:1.4;margin:0}
 #count{color:var(--accent);font-variant-numeric:tabular-nums}
-.hint{font-size:13px;color:var(--muted);margin:5px 0 0}
-#expand[aria-pressed=true]{background:#eaeafe;color:#343ab9;border-color:#cacdf9}
-#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
-.card{isolation:isolate;position:relative;min-width:0;background:white;border-radius:14px;border:1px solid var(--line);padding:12px;transition:border-color .15s,box-shadow .15s}
-.card:hover,.card:focus-within{border-color:#8589f5;box-shadow:0 9px 22px #1719360e}
-.preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.preview .stage-wrap:first-child{grid-column:1/-1}
-.stage-wrap{aspect-ratio:16/9;background:#e9ecf1;position:relative;overflow:hidden;border-radius:6px;isolation:isolate;pointer-events:none}
-.stage-wrap::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #0001;border-radius:inherit}
+.hint,.annotation{font-size:13px;color:var(--muted);margin:5px 0 0}
+#clear{color:var(--accent);border:0;padding:0 7px;line-height:35px}
+.black{display:inline-block;width:15px;height:15px;border:1px solid;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+body.mono .stage-wrap{filter:grayscale(1)}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 19px}
+.card{isolation:isolate;position:relative;min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.card:hover,.card:focus-within{border-color:var(--accent)}
+.preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.preview.one{grid-template-columns:minmax(0,1fr)}
+.stage-wrap{aspect-ratio:16/9;background:#e9e9e6;position:relative;overflow:hidden;isolation:isolate;pointer-events:none}
+.stage-wrap::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #0001}
 .stage-inner{position:absolute;left:0;top:0;width:1440px;height:810px;transform:scale(0);transform-origin:top left;color:black;text-align:left;font:16px/normal "PingFang SC",-apple-system,sans-serif;white-space:normal}
-.caption{margin:15px 3px 3px;align-items:flex-start}
-.open{padding:0;border:0;background:none;border-radius:0;white-space:normal;justify-content:flex-start;text-align:left;font-size:16px;font-weight:650;gap:10px}
-.open::after{content:"";position:absolute;inset:0;border-radius:14px;z-index:1}
+.caption{margin:0 0 10px;gap:7px}
+.open{padding:0;border:0;background:none;border-radius:0;white-space:normal;justify-content:flex-start;text-align:left;font-size:16px;font-weight:650;gap:9px}
+.open::after{content:"";position:absolute;inset:0;z-index:1}
 .open:focus-visible{outline:none}
-.open:focus-visible::after{outline:3px solid var(--accent)}
+.open:focus-visible::after{outline:2px solid var(--accent);outline-offset:4px}
 .open:hover,.card:hover .open{color:var(--accent)}
-.code{font:600 13px/1.5 ui-monospace,Menlo,monospace;color:var(--accent)}
-.scene{font-size:13px;color:var(--muted);white-space:nowrap;margin-top:2px}
+.pin{position:relative;z-index:2;padding:3px 8px;border:1px solid var(--line);font-size:12px;margin-left:auto}
+.code,.page-label b{font:650 13px/1.5 ui-monospace,Menlo,monospace;color:var(--accent)}
+.scene{font-size:12px;color:var(--muted);white-space:nowrap}
+.annotation{margin:10px 0 0;display:flex;align-items:baseline;gap:12px}
+.annotation .summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 #grid.expanded{grid-template-columns:minmax(0,1fr)}
-.expanded .preview{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.expanded .preview .stage-wrap:first-child{grid-column:auto}
-.swatches{display:flex;height:10px;overflow:hidden;border-radius:4px;border:1px solid var(--line);margin-top:14px}
+.expanded .preview{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.swatches{display:flex;height:10px;overflow:hidden;border:1px solid var(--line);margin-top:10px}
 .colors{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:7px}
 #empty{text-align:center;margin:64px 0}
-footer{padding:28px 0 38px;color:var(--muted);font-size:13px;text-align:center}
-dialog{background:var(--paper);border:0;padding:0;border-radius:18px;color:inherit;width:min(96vw,1500px);height:94vh;height:94dvh;max-width:none;max-height:none}
+footer{padding:28px 12px 38px;color:var(--muted);font-size:13px;text-align:center}
+dialog{background:var(--paper);border:0;padding:0;border-radius:9px;color:inherit;width:min(96vw,1550px);height:94vh;height:94dvh;max-width:none;max-height:none}
 dialog[open]{display:flex;flex-direction:column}
-dialog::backdrop{background:#0b0e19aa}
-#toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:17px 22px;border-bottom:1px solid var(--line);background:white}
-#name{font-size:18px;margin:0;overflow-wrap:anywhere}
+dialog::backdrop{background:#11130fc0}
+#toolbar,.rate{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:15px 23px;border-bottom:1px solid var(--line)}
+#toolbar>div:first-child{max-width:min(48%,650px)}
+#name{font-size:18px;line-height:1.4;margin:0;overflow-wrap:anywhere}
 #close{padding:7px 11px}
+.rate{justify-content:flex-start;gap:6px;padding-block:10px;background:var(--panel);font-size:13px}
+.rate button{padding:4px 10px}
+.rate .hint{margin:0 0 0 auto;font-size:12px}
+#dump{padding:4px 8px;font-size:12px}
 #content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
-#all-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:22px}
-.page-item{display:block;text-align:left;white-space:normal;padding:9px;border-radius:12px}
-.page-label{display:flex;align-items:baseline;gap:8px;font-size:14px;padding:1px 3px 8px}
-#usage{background:#f0f1ff;border-bottom:1px solid #d2d6f4;padding:16px 22px}
-#usage p{margin:0 0 6px}
-#usage .row{justify-content:flex-start;margin:8px 0}
+#all-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px;padding:20px 23px}
+.page-item{display:block;text-align:left;white-space:normal;padding:0;border:none;border-radius:0}
+.page-label{display:flex;align-items:baseline;gap:8px;font-size:14px;padding:0 0 7px}
+.page-label .scene{margin-left:auto}
+.page-note{display:block;font-weight:400;font-size:13px;line-height:1.6;color:var(--muted);margin-top:7px}
+#usage{background:#fffaf1;border-bottom:1px solid var(--line);padding:14px 23px}
+#usage p{margin:0 0 7px}
+#usage .row{justify-content:flex-start;margin:10px 0;flex-wrap:wrap}
+#usage button{background:white}
+#usage .row>*{min-width:0;max-width:100%}
+#usage h3{font-size:14px;margin:0}
+#usage details{margin-top:11px;border-top:1px solid var(--line);padding-top:9px}
+#usage summary{cursor:pointer;font-weight:550}
+#usage summary:hover{color:var(--accent)}
+#usage details p{margin:8px 0}
+#prompt{flex:1;line-height:1.65;overflow-wrap:anywhere}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;overflow-wrap:anywhere;user-select:all}
-#player{height:100%;min-height:0;display:flex;flex-direction:column;background:#131419}
+#player{height:100%;min-height:0;display:flex;flex-direction:column;background:#141513}
 #screen{min-height:0;flex:1;display:grid;place-items:center;touch-action:pan-y;container-type:size}
-#screen .stage-wrap{width:min(100cqw,177.77778cqh);border-radius:0}
-.transport{background:#1e1f26;justify-content:center;gap:12px;padding:10px;color:white}
-.transport button{background:#2b2d35;border-color:#4b4f59}
-.transport button:hover{color:white;background:#3a3d48}
+#screen .stage-wrap{width:min(100cqw,177.77778cqh)}
+.transport{background:#20211f;justify-content:center;gap:12px;padding:10px;color:white}
+.transport button{background:#292b28;border-color:#4b4f49}
+.transport button:hover{color:white;background:#383a35}
 #counter{font-variant-numeric:tabular-nums;min-width:46px;text-align:center}
-@media(min-width:1650px){#grid:not(.expanded){grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:1110px){
-  #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-  #toolbar{padding-right:60px}
-  #close{position:absolute;top:16px;right:16px}
-  #all-pages{gap:12px;padding:12px}
+@media(min-width:1740px){#grid:not(.expanded){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1040px){#grid.short:not(.expanded){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1280px){
+ #filters{gap:2px}#filters button{padding:6px 7px;font-size:13px}
+ #style-filter{max-width:175px}
 }
-@media(max-width:760px){
-  #grid,#all-pages{grid-template-columns:minmax(0,1fr)}
-  .mast{padding:16px 0 12px;flex-wrap:wrap;gap:12px}
-  .search{width:100%}
-  #github{order:-1;font-size:13px}
-  .brand{order:-2}
-  .filters{gap:10px;padding-bottom:13px}
+@media(max-width:1120px){
+  #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
   #filters{display:none}
-  #mobile-scene{display:block;width:36%}
-  #style-filter{min-width:0;flex:1}
-  select{padding:8px;font-size:13px}
-  .heading{margin:16px 0 14px;position:relative}
+  #mobile-scene{display:block;flex:1}
+  #style-filter{max-width:none;flex:1}
+  #toolbar{display:block;position:relative}
+  #toolbar>div:first-child{max-width:none;padding-right:50px;margin-bottom:10px}
+  #close{position:absolute;top:14px;right:18px}
+  #all-pages{gap:16px 12px;padding:14px}
+  .nav{gap:12px}
+  .heading .hint{max-width:340px}
+  .heading h1{font-size:18px}
+}
+@media(max-width:795px){
+  #grid,#all-pages{grid-template-columns:minmax(0,1fr)}
+  .mast{padding:13px 0 10px;flex-wrap:wrap;gap:10px}
+  .search{width:100%;order:3}
+  .nav{font-size:12px;flex-wrap:wrap}
+  .nav a#directions{display:none}
+  .brand{font-size:20px;gap:6px}
+  .brand svg{width:25px;height:25px}
+  .brand span{font-size:13px;margin-left:4px;padding-left:9px}
+  .filters{gap:8px;padding:10px 0}
+  #mobile-scene{width:35%;flex:none}
+  #style-filter{flex:1}
+  select{padding:7px 8px;font-size:13px}
+  .heading{padding:12px 0;gap:10px}
   .heading>div:first-child{width:100%}
-  .heading #expand{position:absolute;top:-5px;right:0;padding:6px 8px;font-size:12px}
-  .heading .hint{margin-top:10px}
-  .heading .actions:has(#clear[hidden]){position:absolute;right:0;top:0}
-  h1{font-size:19px}
-  .card{padding:9px}
+  .heading .hint{max-width:none;margin-top:3px;font-size:12px}
+  .tools{gap:6px}
+  #grid{gap:21px}
   .open{font-size:15px;gap:6px}
-  .caption{gap:6px;flex-wrap:wrap;margin-top:11px}
-  .scene,.hint{font-size:12px}
+  .caption{gap:7px}
+  .hint,.annotation{font-size:12px}
   .expanded .preview{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
   dialog{width:100vw;height:100vh;height:100dvh;border-radius:0}
-  #toolbar{padding:14px 12px 12px;gap:8px;display:block}
-  #toolbar>div:first-child{padding-right:44px;margin-bottom:10px}
+  #toolbar{padding:14px 12px 12px}
   #name{font-size:16px}
   #close{top:12px;right:12px}
-  .actions,.transport{gap:6px}
-  .actions button,.actions a,.transport button{font-size:13px;padding:8px 10px}
+  .rate{padding:8px 12px}
+  .rate .hint{margin:0}
+  .actions,.transport{gap:6px;flex-wrap:wrap}
+  .tools button,.tools select,.actions button,.actions a,.transport button{font-size:13px;padding:7px 9px}
   #usage{padding:12px}
   #usage .row{align-items:flex-start;flex-direction:column;gap:5px}
   .page-label{font-size:13px}
 }
-@media(max-width:380px){h1{font-size:16px}}
-@media(max-width:360px){.brand{font-size:20px;gap:6px}.brand span{font-size:14px;margin-left:3px;padding-left:9px}}
-@media(max-width:345px){#summary{font-size:13px}.heading #expand{padding:6px 4px}}
-#viewer.playing #toggle-view{display:none}
+@media(max-width:480px){.rate>span:first-child{display:none}.tools button,.tools select{font-size:12px;padding:6px 8px}}
+@media(max-width:390px){.nav #studio{display:none}.nav{gap:6px}.rate button{padding:4px 7px}.page-label .scene{display:none}}
+#viewer.playing :is(#toggle-view,.rate){display:none}
 @media(max-height:500px){dialog{width:100vw;height:100dvh;border-radius:0}#viewer.playing #toolbar{display:none}}
 </style>
 </head>
@@ -246,19 +311,18 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;overflow-w
 <header><div class="frame">
   <div class="mast">
     <div class="brand">
-      <svg viewBox="0 0 34 34" fill="none" aria-hidden="true">
-        <rect x="1" y="8" width="25" height="22" rx="5" fill="#b4b5ff"/>
-        <rect x="5" y="4" width="25" height="22" rx="5" fill="#7679f5"/>
-        <rect x="9" y="0" width="25" height="22" rx="5" fill="#4045dc"/>
-        <path d="M18 6L26 11L18 16Z" fill="#fff"/>
-      </svg>
+      <svg aria-hidden="true" viewBox="0 0 32 32"><path fill="currentColor" d="M0 0h19v5H5v17H0zM8 8h24v17H8zM8 28h12v4H8z"/></svg>
       PrettyPPT<span>@@TITLE@@</span>
     </div>
     <label class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
       <input id="search" type="search" aria-label="搜索风格、场景或标题" placeholder="搜风格、场景或标题，如水墨、W3">
     </label>
-    <a id="github" target="_blank" rel="noopener noreferrer" hidden aria-label="在 GitHub 上查看源码">GitHub ↗</a>
+    <nav class="nav">
+      <a id="studio" hidden>菜场五种讲法 ↗</a>
+      <a id="directions" hidden>录音机六种排版 ↗</a>
+      <a id="github" target="_blank" rel="noopener noreferrer" hidden aria-label="在 GitHub 上查看源码">GitHub ↗</a>
+    </nav>
   </div>
   <div class="filters">
     <div id="filters" role="group" aria-label="选择场景"></div>
@@ -272,35 +336,54 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;overflow-w
       <h1><span id="count" aria-live="polite"></span> <span id="summary"></span></h1>
       <p class="hint" id="notice"></p>
     </div>
-    <div class="actions">
+    <div class="tools">
       <button id="clear" hidden>清除筛选</button>
-      <button id="expand" aria-pressed="false">平铺全部内页</button>
+      <select id="focus" aria-label="选择预览内容"><option value="">连续内页</option></select>
+      <button id="expand" aria-pressed="false">整套平铺</button>
+      <button id="mono" aria-pressed="false"><span class="black" aria-hidden="true"></span>黑白</button>
+      <button id="compare" aria-pressed="false" disabled>已选 0</button>
     </div>
   </div>
   <div id="grid"></div>
   <p id="empty" hidden>没有符合条件的模板。请清除筛选或换个关键词。</p>
 </main>
-<footer>PrettyPPT · 本地离线预览 · 案例中的人物、产品与数据仅用于展示排版</footer>
+<footer>PrettyPPT · 案例人物、产品及数据均为虚构。评价只留在本机，不会自动上传。</footer>
 
 <dialog id="viewer" aria-labelledby="name">
   <div id="toolbar">
     <div><h2 id="name"></h2><p class="hint" id="info"></p></div>
     <div class="actions">
-      <button id="toggle-view" class="primary">放映</button>
+      <button id="toggle-view">放映</button>
       <button id="download">下载 HTML</button>
-      <a class="button" id="pptx" download hidden>下载 PPTX</a>
-      <button id="recipe">下载示例 JSON</button>
-      <button id="reuse" aria-expanded="false" aria-controls="usage">套用风格</button>
+      <a class="button" id="pptx" download hidden>可编辑 PPTX</a>
+      <button id="recipe" title="仅供复现虚构示例，含示例文案和数据">示例 JSON</button>
+      <button class="primary" id="reuse" aria-expanded="false" aria-controls="usage">用我的资料</button>
       <button id="close" aria-label="关闭预览">✕</button>
     </div>
   </div>
   <div id="content">
     <section id="usage" hidden>
-      <p>安装 PrettyPPT 后，将自己的资料存为 materials.md，在同一目录运行以下命令。</p>
-      <div class="row"><code id="command"></code><button id="copy">复制命令</button></div>
-      <p class="hint">需要编辑示例？下载示例 JSON 后运行 <code id="sample-command"></code>。用自己的内容替换所有示例后，请把 is_demo 改为 false 并更新来源。</p>
-      <p class="hint">HTML 保留完整视觉效果。PPTX 的文字和表格可编辑，版式与 HTML 有差异。</p>
+      <h3>把提示词和你的资料一起发给智能体</h3>
+      <div class="row"><span id="prompt"></span><button id="copy-prompt">复制提示词</button></div>
+      <div class="row"><button id="blank">下载空白 JSON</button><span>只保留场景、版式和字段结构，页数随内容调整。</span></div>
+      <p class="hint">填写总标题和各节标题，补全正文、指标、表格或步骤，标注来源。按需复制条目，删除不用的章节，至少保留一节。图片填本地路径，缺图留空。</p>
+      <div class="row"><code id="blank-command"></code><button id="copy-blank">复制命令</button></div>
+      <details>
+        <summary>快速排文字稿或复现虚构示例</summary>
+        <p>安装 PrettyPPT 后，把标题和正文存为 materials.md。此方式不会自动识别表格、指标、步骤或图片。</p>
+        <div class="row"><code id="command"></code><button id="copy">复制命令</button></div>
+        <p class="hint">「示例 JSON」仅用于复现，包含虚构文案、数据、来源和配图设置。制作真实稿请用空白 JSON。</p>
+        <code id="sample-command"></code>
+      </details>
     </section>
+    <div class="rate" role="group" aria-label="这套设计适合你的用途吗">
+      <span>这套设计</span>
+      <button data-rating="ready">会直接用</button>
+      <button data-rating="minor">小改后用</button>
+      <button data-rating="redo">需重做</button>
+      <span class="hint" id="rated" aria-live="polite"></span>
+      <button id="dump" hidden>导出评价</button>
+    </div>
     <div id="all-pages"></div>
   </div>
   <section id="player" hidden aria-label="幻灯片放映">
@@ -319,12 +402,20 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;overflow-w
 @@DATA@@
 const $=id=>document.getElementById(id);
 const grid=$('grid'),viewer=$('viewer'),player=$('player'),screenBox=$('screen');
-const search=$('search'),filter=$('style-filter'),filters=$('filters');
+const search=$('search'),filter=$('style-filter'),filters=$('filters'),focusPage=$('focus');
 if(['http:','https:'].includes(location.protocol)){
   $('github').href='https://github.com/TeacherXuAI/prettyppt';
   $('github').hidden=false;
+  if(location.hostname==='teacherxuai.github.io'&&location.pathname.startsWith('/prettyppt/')){
+    $('studio').href='/prettyppt/';
+    $('directions').href='/prettyppt/directions.html';
+    $('studio').hidden=$('directions').hidden=false;
+  }
 }
-let scenario='all',expanded=false,active=null,current=0;
+let scenario='all',expanded=false,active=null,current=0,comparing=false;
+const shortlist=new Set();
+const roles={cover:'封面',context:'背景页',solution:'方案页',evidence:'指标页',comparison:'对比页',business:'业务页',process:'流程页',closing:'结尾页'};
+for(const [role,name] of Object.entries(roles))if(records.some(r=>r.roles.includes(role)))focusPage.add(new Option(name,role));
 const node=(tag,cls='',label='')=>{
   const el=document.createElement(tag);
   el.className=cls;
@@ -334,20 +425,18 @@ const node=(tag,cls='',label='')=>{
 const baseName=r=>r.id.replace('/','--');
 const label=r=>r.style_code+' · '+styles[r.style_id].name_zh+' / '+scenarios[r.scenario_id];
 const fmt=i=>String(i+1).padStart(2,'0');
-function standalone(r){
-  let html=r.html;
-  for(const [key,value] of Object.entries(ASSETS)){
-    if(html.includes(key))html=html.split(key).join(value);
-  }
-  return html;
+const details=r=>'虚构示例 · '+r.pages+' 页 · '+(r.edition.description||'选择任意一页开始放映');
+function hydrate(text){
+  return text.replace(/__PPT_ASSET_[a-f0-9]{64}__/g,key=>ASSETS[key]||key);
 }
+function standalone(r){return hydrate(r.html)}
 
-// Decode only the visible decks. Each stage has a private CSS and SVG id scope.
-const parser=new DOMParser();
+// Parse only nearby decks. Keep the photos as tokens until their page is visible.
 function slidesFor(r){
-  const doc=parser.parseFromString(standalone(r),'text/html');
-  const css=doc.head.querySelector('style').textContent;
-  return Array.from(doc.querySelectorAll('section.slide'),slide=>{
+  const temp=document.createElement('template');
+  temp.innerHTML=r.html;
+  const css=temp.content.querySelector('style').textContent;
+  return Array.from(temp.content.querySelectorAll('.viewport > section.slide'),slide=>{
     slide.classList.add('active');
     slide.removeAttribute('hidden');
     return {css,slide};
@@ -361,8 +450,10 @@ const resizeStages=new ResizeObserver(entries=>{
 function mount(cell,page){
   const inner=node('div','stage-inner');
   const root=inner.attachShadow({mode:'open'});
-  const css=node('style','',page.css+' .slide{box-shadow:none;border-radius:0;display:block}');
-  root.append(css,document.importNode(page.slide,true));
+  const css=node('style','',hydrate(page.css)+' .slide{box-shadow:none;border-radius:0;display:block}');
+  const template=document.createElement('template');
+  template.innerHTML=hydrate(page.slide.outerHTML);
+  root.append(css,template.content);
   cell.append(inner);
   resizeStages.observe(cell);
 }
@@ -383,23 +474,45 @@ const nearby=new IntersectionObserver(entries=>{
     if(!isIntersecting){unmount(target);continue}
     if(target.querySelector('.stage-inner'))continue;
     const slides=slidesFor(records[Number(target.dataset.index)]);
-    target.querySelectorAll('.stage-wrap').forEach((cell,i)=>mount(cell,slides[i]));
+    target.querySelectorAll('.stage-wrap').forEach(cell=>mount(cell,slides[Number(cell.dataset.slide)]));
   }
-},{rootMargin:'420px 0px'});
+},{rootMargin:'300px 0px'});
 
+function selectedPages(r){
+  if(expanded)return r.roles.map((_,i)=>i);
+  if(focusPage.value)return [r.roles.indexOf(focusPage.value)];
+  const first=r.roles[0]==='cover'&&r.pages>1?1:0;
+  return r.roles.map((_,i)=>i).slice(first,first+4);
+}
 function card(r,index){
-  const style=styles[r.style_id];
+  const style=styles[r.style_id], chosen=selectedPages(r);
   const el=node('article','card');
-  const preview=node('div','preview');
+  const preview=node('div','preview'+(chosen.length===1?' one':''));
   preview.dataset.index=index;
-  for(let i=0;i<(expanded?r.pages:Math.min(4,r.pages));i++)preview.append(stage());
+  for(const i of chosen){
+    const cell=stage();cell.dataset.slide=i;preview.append(cell);
+  }
   const caption=node('div','caption');
   const button=node('button','open');
   button.setAttribute('aria-label','预览 '+label(r)+'，共 '+r.pages+' 页');
   button.append(node('span','code',r.style_code),document.createTextNode(style.name_zh));
-  button.onclick=()=>openViewer(r);
-  caption.append(button,node('span','scene',scenarios[r.scenario_id]+' · '+r.pages+' 页'));
-  el.append(preview,caption);
+  button.onclick=()=>openViewer(r,!expanded&&focusPage.value?chosen[0]:0);
+  const pin=node('button','pin');
+  pin.dataset.id=r.id;
+  pin.onclick=()=>{
+    if(shortlist.has(r.id))shortlist.delete(r.id);
+    else if(shortlist.size<3)shortlist.add(r.id);
+    if(comparing){
+      if(!shortlist.size)comparing=false;
+      draw();
+    }else syncComparison();
+  };
+  caption.append(button,pin);
+  const note=node('div','annotation');
+  const page=chosen.length===1?chosen[0]:-1;
+  const subtitle=page>=0?fmt(page)+'  '+r.slide_titles[page]:(r.edition.name||briefs[r.scenario_id].title);
+  note.append(node('span','scene',scenarios[r.scenario_id]),node('span','summary',subtitle));
+  el.append(caption,preview,note);
   if(kind==='aesthetic'){
     const bar=node('div','swatches'),legend=node('div','colors');
     for(const ratio of [60,30,10]){
@@ -416,6 +529,19 @@ function card(r,index){
   nearby.observe(preview);
   return el;
 }
+function syncComparison(){
+  const n=shortlist.size;
+  grid.querySelectorAll('.pin').forEach(p=>{
+    const selected=shortlist.has(p.dataset.id);
+    p.setAttribute('aria-pressed',selected);
+    p.textContent=selected?'移出对照':'＋ 对照';
+    p.disabled=!selected&&n===3;
+    p.title=p.disabled?'最多同时选择三套。可先移出一套。':p.textContent;
+  });
+  $('compare').disabled=!n;
+  $('compare').textContent=comparing?'退出对照':'对照 '+n;
+  $('compare').setAttribute('aria-pressed',comparing);
+}
 function draw(){
   nearby.disconnect();
   unmount(grid);
@@ -425,30 +551,44 @@ function draw(){
   records.forEach((r,index)=>{
     const style=styles[r.style_id];
     const category=kind==='aesthetic'?style.tier:style.category;
-    if(scenario!=='all'&&r.scenario_id!==scenario)return;
-    if(!['all',r.style_id,category].includes(filter.value))return;
-    const haystack=[r.id,label(r),style.name,style.badge,style.description,...r.slide_titles].join(' ').toLowerCase();
-    if(!terms.every(term=>/^[wca]\d+$/.test(term)?term===r.style_code.toLowerCase():haystack.includes(term)))return;
+    if(comparing){
+      if(!shortlist.has(r.id))return;
+    }else{
+      if(scenario!=='all'&&r.scenario_id!==scenario)return;
+      if(!['all',r.style_id,category].includes(filter.value))return;
+      const haystack=[r.id,label(r),style.name,style.badge,style.description,r.edition.name,r.edition.description,...r.slide_titles].join(' ').toLowerCase();
+      if(!terms.every(term=>/^[wca]\d+$/.test(term)?term===r.style_code.toLowerCase():haystack.includes(term)))return;
+    }
+    if(!expanded&&focusPage.value&&!r.roles.includes(focusPage.value))return;
     fragment.append(card(r,index));
     count++;
   });
   grid.classList.toggle('expanded',expanded);
+  grid.classList.toggle('short',count<=2);
   grid.replaceChildren(fragment);
   $('mobile-scene').value=scenario;
   filters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===scenario));
   const filtering=scenario!=='all'||filter.value!=='all'||search.value.trim();
   $('count').textContent=count+' 套';
-  $('summary').textContent=filtering?'符合筛选条件':'· '+Object.keys(styles).length+' 种风格 · '+Object.keys(scenarios).length+' 个场景';
-  $('clear').hidden=!filtering;
+  $('summary').textContent=comparing?'正在对照':filtering?'符合筛选条件':'· '+Object.keys(styles).length+' 种风格 · '+Object.keys(scenarios).length+' 个场景';
+  $('clear').hidden=!filtering||comparing;
   $('empty').hidden=count!==0;
   $('expand').hidden=count===0;
   $('expand').setAttribute('aria-pressed',expanded);
-  $('expand').textContent=expanded?'收起内页':'平铺全部内页';
+  $('expand').textContent=expanded?'收起平铺':'整套平铺';
+  const note=comparing?'切换页面类型，比较同一部分的构图。点开任意一套查看全文。':kind==='gallery'?'先选场景，再看同一份内容的不同排法。最多选三套对照。':'每种风格展示一个推荐场景。点开任意一套查看全文。';
+  $('notice').textContent=(kind==='aesthetic'?'色板比例为 60%、30%、10%。':'')+note;
+  syncComparison();
+}
+function pick(id){
+  scenario=id;
+  comparing=false;
+  draw();
 }
 for(const [id,name] of Object.entries({all:'全部场景',...scenarios})){
   const b=node('button','',name);
   b.dataset.id=id;
-  b.onclick=()=>{scenario=id;draw()};
+  b.onclick=()=>pick(id);
   filters.append(b);
   $('mobile-scene').add(new Option(name,id));
 }
@@ -468,40 +608,76 @@ for(const [id,name] of Object.entries(categories)){
   groups.push(group);
 }
 filter.append(...groups);
-$('notice').textContent=(kind==='aesthetic'?'主色 60% · 辅色 30% · 点缀色 10%。':'')+'示例内容均为虚构。可放映、下载或套用风格。';
-$('mobile-scene').onchange=e=>{scenario=e.target.value;draw()};
-filter.onchange=draw;
-search.oninput=draw;
-$('clear').onclick=()=>{search.value='';filter.value='all';scenario='all';draw();search.focus()};
+$('mobile-scene').onchange=e=>pick(e.target.value);
+filter.onchange=search.oninput=()=>{comparing=false;draw()};
+$('clear').onclick=()=>{search.value='';filter.value='all';pick('all');search.focus()};
 $('expand').onclick=()=>{expanded=!expanded;draw()};
+$('mono').onclick=()=>$('mono').setAttribute('aria-pressed',document.body.classList.toggle('mono'));
+$('compare').onclick=()=>{comparing=!comparing;draw();window.scrollTo(0,0)};
+focusPage.onchange=()=>{expanded=false;draw()};
+
+// Only one current choice per template. Storage can be unavailable in file:// or private windows.
+const key='prettyppt.local-review.0.5.'+kind;
+const buttons=Array.from(document.querySelectorAll('[data-rating]'));
+const votes=new Map();
+let saved=true;
+try{
+  const existing=JSON.parse(localStorage.getItem(key)||'{}');
+  for(const r of records)if(buttons.some(b=>b.dataset.rating===existing[r.id]))votes.set(r.id,existing[r.id]);
+}catch{saved=false}
+function rating(){
+  buttons.forEach(b=>b.setAttribute('aria-pressed',votes.get(active.id)===b.dataset.rating));
+  $('rated').textContent=(saved?'仅本机':'仅本页')+' · 已评 '+votes.size+' 套';
+  $('dump').hidden=!votes.size;
+}
+buttons.forEach(b=>b.onclick=()=>{
+  if(votes.get(active.id)===b.dataset.rating)votes.delete(active.id);
+  else votes.set(active.id,b.dataset.rating);
+  try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(votes)))}catch{saved=false}
+  rating();
+});
+$('dump').onclick=()=>{
+  const rows=Array.from(votes,([id,value])=>({id,rating:buttons.find(b=>b.dataset.rating===value).textContent}));
+  save(JSON.stringify({version:'0.5',kind,ratings:rows},null,2),'PrettyPPT-reviews.json','application/json;charset=utf-8');
+};
 
 let pages=[];
-function openViewer(r){
+function openViewer(r,startPage=0){
   active=r;
   pages=slidesFor(r);
-  current=0;
+  current=startPage;
   $('name').textContent=label(r);
-  $('info').textContent='虚构示例 · '+r.pages+' 页 · 选择任意一页开始放映';
+  $('info').textContent=details(r);
   const link=$('pptx');
   link.hidden=!r.pptx;
   if(r.pptx)link.href=r.pptx;
   else link.removeAttribute('href');
-  $('command').textContent='prettyppt generate -i materials.md -s '+r.scenario_id+' -t '+r.style_code+' -o my-deck';
+  const flags='-s '+r.scenario_id+' -t '+r.style_code+' --direction classic';
+  $('usage').querySelector('details').open=false;
+  $('command').textContent='prettyppt generate -i materials.md '+flags+' --medium '+r.blank.medium+' --review -o my-deck';
+  $('blank-command').textContent='prettyppt generate -i '+baseName(r)+'.blank.json --review -o my-deck';
   $('sample-command').textContent='prettyppt generate -i '+baseName(r)+'.brief.json -o example';
-  $('copy').textContent='复制命令';
+  $('prompt').textContent='请用 $prettyppt 把附件做成'+scenarios[r.scenario_id]+'，直接套用 '+r.style_code+'（'+flags+'）。新建 brief，只用我的资料和来源，不沿用示例文案、数字或配图。按内容选择指标 metrics、表格 table 或步骤 cards（role 为 process）。封面图填 cover_image，内页图填 image_url，缺图留空。按听众和用途调整页数，检查数据、裁切与中文断行，交付可编辑 PPTX、离线网页和源文件。';
+  $('copy-prompt').textContent='复制提示词';
+  $('copy').textContent=$('copy-blank').textContent='复制命令';
   toggleUsage(false);
+  rating();
   const all=$('all-pages');
   pages.forEach((page,i)=>{
     const box=node('button','page-item'),title=node('span','page-label');
+    const guidance=r.edition.pages?.[i]||{};
     title.append(node('span','code',fmt(i)),document.createTextNode(r.slide_titles[i]));
+    if(guidance.layout)title.append(node('span','scene',guidance.layout));
     const cell=stage();
     mount(cell,page);
     box.append(title,cell);
+    if(guidance.image)box.append(node('span','page-note',guidance.image));
     box.onclick=()=>play(i);
     all.append(box);
   });
   viewer.showModal();
   $('content').scrollTop=0;
+  if(startPage)all.children[startPage].focus();
 }
 function toggleUsage(on){
   $('usage').hidden=!on;
@@ -532,7 +708,7 @@ function overview(){
   if(document.fullscreenElement===player)document.exitFullscreen();
   viewer.classList.remove('playing');
   $('content').hidden=false;
-  if(active)$('info').textContent='虚构示例 · '+active.pages+' 页 · 选择任意一页开始放映';
+  if(active)$('info').textContent=details(active);
   player.hidden=true;
   unmount(screenBox);
   screenBox.replaceChildren();
@@ -596,24 +772,32 @@ function save(content,name,type){
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 $('download').onclick=()=>save(standalone(active),baseName(active)+'.html','text/html;charset=utf-8');
+$('blank').onclick=()=>save(JSON.stringify(active.blank,null,2),baseName(active)+'.blank.json','application/json;charset=utf-8');
 $('recipe').onclick=()=>{
   const brief={...briefs[active.scenario_id],style_id:active.style_id};
   save(JSON.stringify(brief,null,2),baseName(active)+'.brief.json','application/json;charset=utf-8');
 };
-$('copy').onclick=async()=>{
-  try{
-    await navigator.clipboard.writeText($('command').textContent);
-    $('copy').textContent='已复制';
-  }catch(error){
-    const range=document.createRange();
-    range.selectNodeContents($('command'));
-    const selection=getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    $('copy').textContent='请手动复制';
-  }
-};
+function copyFrom(button,source){
+  button.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(source.textContent);
+      button.textContent='已复制';
+    }catch(error){
+      const range=document.createRange();
+      range.selectNodeContents(source);
+      const selection=getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.textContent='请手动复制';
+    }
+  };
+}
+copyFrom($('copy'),$('command'));
+copyFrom($('copy-blank'),$('blank-command'));
+copyFrom($('copy-prompt'),$('prompt'));
 draw();
+const initial=records.find(r=>r.id===location.hash.slice(1));
+if(initial)openViewer(initial);
 </script>
 </body>
 </html>

@@ -5,6 +5,7 @@ than a colour theme: it selects a scene-specific story and role-to-layout map.
 """
 from copy import deepcopy
 from .scenarios import SCENARIOS
+from .editions import EDITIONS
 from .styles import CORE_STYLES, ALL_STYLES
 
 FAMILIES = {
@@ -18,8 +19,7 @@ FAMILIES = {
     "oriental_classical": dict(cover="cover_quiet", text="annotation", cards="quiet_columns", metrics="metric_quiet", process="timeline", closing="annotation", principle="右置标题与左侧注释，宋体和细线组织空间，避免装饰堆砌", density="sparse"),
 }
 
-# Extended styles reuse a geometry family for the editable PPTX
-# export; their HTML rendering is fully bespoke (see core/render16.py).
+# Retain the original layout names for imported decks and overflow fallbacks.
 _EXTENDED = {
     "data_journalism": ("goldman_institutional", "报刊式标题、粗细线分栏与红色数据强调，证据先于修辞"),
     "brutalist_impact": ("alibaba_commercial", "拉丝金属与信号橙，用工业面板组织关键规格"),
@@ -114,7 +114,7 @@ def template_spec(scenario_id, style_id):
         "id": scenario_id + "/" + style_id,
         "scenario_id": scenario_id, "style_id": style_id, "style_code": ALL_STYLES[style_id]["code"],
         "name": SCENARIOS[scenario_id]["name_zh"] + " · " + (NAMES[scenario_id][list(CORE_STYLES).index(style_id)] if style_id in CORE_STYLES else ALL_STYLES[style_id]["name_zh"]),
-        "principle": family["principle"], "density": family["density"],
+        "principle": EDITIONS[ALL_STYLES[style_id]["code"]].principle, "density": family["density"],
         "role_layout": role_layout,
         "story": [{"role": role, "title": title, "layout": role_layout[role]} for role, title in story],
         "cover_layout": family["cover"],

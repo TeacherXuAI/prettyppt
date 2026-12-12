@@ -27,7 +27,7 @@ def write_examples(folder, decks, inputs):
             z.writestr("brief.json", json.dumps(data, ensure_ascii=False, indent=2))
             z.write(ROOT / "LICENSE", "LICENSE")
             z.writestr("使用说明.txt", "解压后可编辑 brief.json 和 assets 目录中的图片。\n"
-                       "安装 PrettyPPT 0.4 后运行 python -m prettyppt generate -i brief.json -o result\n"
+                       "安装 PrettyPPT 0.5 后运行 python -m prettyppt generate -i brief.json -o result\n"
                        "情境、产品和数据均为虚构，摄影感画面与插画为 AI 概念图。\n"
                        "https://github.com/TeacherXuAI/prettyppt\n")
             images = set()

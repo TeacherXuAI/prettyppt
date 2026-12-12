@@ -3,7 +3,7 @@ PrettyPPT: Universal AI-Agent Presentation Toolkit
 26 styles, 10 scenarios, editable PowerPoint and standalone HTML.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 __author__ = "PrettyPPT Team"
 
 from prettyppt.core.models import Presentation, Slide, Theme

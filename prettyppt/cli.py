@@ -15,6 +15,7 @@ from prettyppt.core.generator import generate_html_deck, generate_pptx_deck
 from prettyppt.core.models import Presentation
 from prettyppt.core.direction import DIRECTIONS, MEDIA, recommend
 from prettyppt.core.contact import build_contact
+from prettyppt.templates.styles import ALL_STYLES
 from prettyppt.templates.registry import list_scenarios, list_styles, get_template
 from prettyppt.templates.catalog import list_templates, resolve_style, DEFAULT_STYLES
 from prettyppt.data.showcase import STYLE_DEFAULT_SCENARIO
@@ -52,10 +53,10 @@ def cmd_generate(args):
             style = 'apple_titanium' if scenario == 'auto' else DEFAULT_STYLES.get(scenario, 'apple_titanium')
         if scenario == 'auto':
             scenario = STYLE_DEFAULT_SCENARIO.get(style, 'product_launch')
-        if args.direction and args.direction != 'classic':
+        if args.medium or (args.direction and args.direction != 'classic'):
             from prettyppt.data.showcase import showcase_brief
             brief = showcase_brief(scenario, style)
-            if args.style == 'auto':
+            if args.style == 'auto' and args.direction not in (None, 'classic'):
                 brief.pop('style_id', None)
             deck = create_presentation(brief, direction=args.direction, medium=args.medium, mode=args.mode, pages=args.pages)
         else:
@@ -101,7 +102,7 @@ def cmd_generate(args):
         visual = output.parent / (output.name + '.visual.pptx')
         generate_visual_pptx(deck, visual)
         print('放映版（每页为整图）：' + str(visual.resolve()))
-    info = deck.decisions.get('direction')
+    info = deck.decisions.get('direction') or deck.decisions.get('edition')
     if info:
         print('设计方向 %s  /  %s' % (info['name'], info['medium_name']))
     if args.review:
@@ -122,6 +123,13 @@ def cmd_explore(args):
         brief['purpose'] = args.purpose
     if brief.get("mode", "moderate") not in ("moderate", "适度", "中度"):
         raise ValueError("explore 适用于 moderate 稿。已有独立方案时请用 prettyppt compare -i A.json B.json")
+    if args.styles:
+        choices = [ALL_STYLES[resolve_style(key)]["code"] for key in args.styles]
+        if len(set(choices)) != len(choices):
+            raise ValueError("请选不同的模板风格")
+        decks = [create_presentation(brief, direction="classic", style_id=choice, medium=args.medium)
+                 for choice in choices]
+        return _save_choices(args, decks, choices)
     choices = args.directions or recommend(brief)
     if len(set(choices)) != len(choices):
         raise ValueError('请选不同的设计方向')
@@ -148,7 +156,7 @@ def _save_choices(args, decks, choices):
         (root / files['html']).write_text(generate_html_deck(deck), encoding='utf-8')
         generate_pptx_deck(deck, root / files['pptx'])
         (root / files['brief']).write_text(deck.to_json(), encoding='utf-8')
-        info = deck.decisions.get('direction', {})
+        info = deck.decisions.get('direction') or deck.decisions.get('edition', {})
         print('%s  %s  %d 页' % (key, info.get('name', deck.title), len(deck.slides)))
     target = root / 'index.html'
     target.write_text(build_contact(decks, links), encoding='utf-8')
@@ -198,7 +206,7 @@ def cmd_render(args):
 
 
 def cmd_preview(args):
-    viewer_path = Path(__file__).parent / 'viewers' / ('gallery.html' if args.classic else 'index.html')
+    viewer_path = Path(__file__).parent / 'viewers' / ('index.html' if args.studio else 'gallery.html')
     if not viewer_path.is_file():
         raise ValueError('Bundled gallery is missing; run prettyppt gallery --output gallery.html')
     webbrowser.open(viewer_path.resolve().as_uri())
@@ -248,7 +256,10 @@ def main(argv=None):
     explore = sub.add_parser('explore', help='同一份资料试排多套方案，默认推荐三个方向')
     explore.add_argument('-i', '--input', nargs='+', required=True)
     explore.add_argument('-o', '--output', default='directions')
-    explore.add_argument('--directions', nargs='+', choices=DIRECTIONS)
+    options = explore.add_mutually_exclusive_group()
+    options.add_argument('--directions', nargs='+', choices=DIRECTIONS)
+    options.add_argument('--styles', nargs='+', choices=[s["code"] for s in ALL_STYLES.values()],
+                         type=str.upper, help="用同一份材料对比新版模板，例如 W1 C4 A6")
     explore.add_argument('--purpose')
     explore.add_argument('--medium', choices=MEDIA)
     explore.add_argument('--open', action='store_true')
@@ -264,7 +275,9 @@ def main(argv=None):
     render.add_argument('--visual-pptx', action='store_true', help='以全页图片形式渲染放映版 PPTX')
     render.add_argument('-i', '--input', required=True); render.add_argument('-o', '--output', required=True); render.set_defaults(func=cmd_render)
     preview = sub.add_parser('preview', help='打开离线选样器或经典画廊')
-    preview.add_argument('--classic', action='store_true')
+    destination = preview.add_mutually_exclusive_group()
+    destination.add_argument('--classic', action='store_true', help='打开 26 套新版模板画廊（默认）')
+    destination.add_argument('--studio', action='store_true', help='打开菜市场和录音机案例')
     preview.set_defaults(func=cmd_preview)
     gallery = sub.add_parser('gallery', help='导出 260 款全矩阵模板的离线画廊，可附可编辑 PPTX')
     gallery.add_argument('-o', '--output', default='gallery.html'); gallery.add_argument('--pptx', action='store_true'); gallery.add_argument('--open', action='store_true'); gallery.set_defaults(func=cmd_gallery)

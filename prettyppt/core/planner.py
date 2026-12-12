@@ -51,10 +51,10 @@ def validate_brief(brief):
         raise ValueError("Brief must be a JSON object")
     if not _string(brief.get("title", ""), "title").strip():
         raise ValueError("Brief needs a title")
-    for key in ("purpose", "audience", "subtitle", "scenario_id", "style_id", "mode", "medium", "direction", "palette_from"):
+    for key in ("purpose", "audience", "subtitle", "scenario_id", "style_id", "mode", "medium", "direction", "palette_from", "cover_image"):
         if key in brief:
             _string(brief[key], key)
-    for key in ("is_demo", "cover"):
+    for key in ("is_demo", "cover", "sample_art"):
         if key in brief and not isinstance(brief[key], bool):
             raise ValueError(key + " must be a boolean")
     if "design" in brief and not isinstance(brief["design"], dict):
@@ -338,6 +338,10 @@ def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto"
     if direction == "auto":
         direction = recommend(brief, scenario_id)[0]
     directed = direction != "classic"
+    edition = not directed and mode != "free"
+    styled = directed or edition
+    if brief.get("cover_image") and not edition:
+        raise ValueError("cover_image 需要指定 -t 风格或 --direction classic")
     if directed and mode != "moderate":
         raise ValueError("Use moderate mode with a design direction, or classic for free/conservative layouts")
     if not directed and brief.get("palette_from"):
@@ -364,6 +368,9 @@ def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto"
     deck = Presentation(title=brief["title"], scenario_id=scenario_id, style_id=style_id, theme=theme, mode=mode, template_id=spec["id"], purpose=purpose, audience=brief.get("audience", ""), is_demo=bool(brief.get("is_demo", False)), decisions={"scenario_reason": reason, "template": spec["name"], "design_principle": spec["principle"], "page_policy": "按内容容量分页，保留全部输入章节", "mode": mode})
     if directed:
         configure(deck, brief, direction, medium, named_style)
+    elif edition:
+        from .editions import configure_edition
+        configure_edition(deck, brief, medium, spec["style_code"])
     if pages != 1 and brief.get("cover", True):
         deck.slides.append(Slide(slide_type="cover", title=brief["title"], subtitle=brief.get("subtitle", ""), eyebrow=brief.get("audience", ""), layout=spec["cover_layout"]))
     sections = brief["sections"]
@@ -378,8 +385,8 @@ def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto"
                 raise ValueError("Every storyline must use each section exactly once, starting at 1")
             sections = [sections[i-1] for i in order]
     for i, section in enumerate(sections):
-        parts = _section_slides(section, spec, mode, i, medium if directed else None)
-        if directed:
+        parts = _section_slides(section, spec, mode, i, medium if styled else None)
+        if styled:
             for s in parts:
                 fields = ["series", "intent"]
                 if not section.get("image_url") or s.image_url:
@@ -390,15 +397,17 @@ def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto"
     index = 0
     while index < len(deck.slides):
         slide = deck.slides[index]
-        if directed:
+        if styled:
             kind = kind_of(slide)
+            if edition and slide.cards:
+                kind += "-" + slide.slide_type
             variation = counts.get(kind, 0)
             if slide.art.get("series"):
                 variation = series.setdefault((kind, slide.art["series"]), variation)
             slide.art["variation"] = variation
         try:
             compose(deck, slide, index)
-            if directed:
+            if styled:
                 counts[kind] = counts.get(kind, 0) + 1
             index += 1
         except LayoutError:
@@ -408,6 +417,6 @@ def create_presentation(brief, purpose=None, scenario_id="auto", style_id="auto"
     if pages is not None and (isinstance(pages, bool) or not isinstance(pages, int) or pages < 1 or len(deck.slides) != pages):
         raise ValueError("当前资料需要 %d 页，指定了 %s 页。请调整章节或页数，内容没有被删减。" % (len(deck.slides), pages))
     deck.decisions["slide_count"] = len(deck.slides)
-    if directed:
+    if styled:
         review(deck)
     return deck

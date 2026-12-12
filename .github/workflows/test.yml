@@ -36,6 +36,7 @@ jobs:
           python -m pip install playwright
           PRETTYPPT_BROWSER_TESTS=1 python -m unittest discover -s tests -p test_workflow.py -v
           PRETTYPPT_BROWSER_TESTS=1 python -m unittest discover -s tests -p test_contact.py -v
+          PRETTYPPT_BROWSER_TESTS=1 python -m unittest discover -s tests -p test_gallery.py -v
           python scripts/build_viewers.py
           git diff --exit-code --stat -- prettyppt/viewers/
       - name: Build and install wheel

@@ -172,9 +172,13 @@ def compose(pres, slide, index):
     if layout not in LAYOUTS:
         raise LayoutError("Unknown layout: " + layout)
     subtitle = slide.subtitle or ""
-    directed = "variation" in slide.art and pres.decisions.get("direction", {}).get("id")
+    info = pres.decisions.get("edition") or pres.decisions.get("direction") or {}
+    directed = "variation" in slide.art and info.get("id")
     if directed:
-        from .directed_layout import draw
+        if pres.decisions.get("edition"):
+            from .editions import draw
+        else:
+            from .directed_layout import draw
         try:
             slide.art["composition"] = draw(c, pres, slide)
             slide.art.pop("fallback", None)
@@ -184,7 +188,7 @@ def compose(pres, slide, index):
             clone = replace(slide, art={})
             nodes = compose(pres, clone, index)
             slide.art.update(composition="宽幅排版", fallback=True)
-            if pres.decisions["direction"]["medium"] == "video":
+            if info["medium"] == "video":
                 for n in nodes:
                     for field in ("x", "y", "w", "h", "size", "line_height"):
                         if field in n:
@@ -251,7 +255,7 @@ def compose(pres, slide, index):
     footer = slide.footer or ""
     if pres.is_demo:
         footer = "演示示例 · 内容与数据为虚构占位" + (" · " + footer if footer else "")
-    baseline = 672 if directed and pres.decisions["direction"]["medium"] == "video" else 757
+    baseline = 672 if directed and info["medium"] == "video" else 757
     footer_ink = readable_color(mix_color(t.bg_color, t.text_color, .76), t.bg_color) if directed or slide.background else t.text_color
     c.text(footer, 88, baseline, 1130, 28, 15, color=footer_ink, role="footer")
     c.text("%02d / %02d" % (index + 1, len(pres.slides)), 1225, baseline, 127, 28, 15, color=footer_ink, align="right", role="page_number")
@@ -370,11 +374,39 @@ def render_metrics(c, slide, layout, y):
             c.text("\n".join(v for v in (m.label, m.delta, m.subtext) if v), x, cy + 210, width, available - 210 - (cy - y), 25)
 
 
+# Lightweight phrase boundaries for offline headlines. Treat them as preferences,
+# never as a reason to clip text or discard an explicit line break.
+_PHRASES = re.compile(
+    r"为什么|怎么样|怎么办|什么时候|哪些|什么|如何|是否|为何|哪里|怎样|谁来|何时|"
+    r"下一步|第一次|最后一步|负责人|白皮书|工作坊|工作流|生成式|智能体|交付物|"
+    r"数字化|系统化|全球化|创造力|结构化|生产力|自动化|可编辑|注意事项|"
+    r"人工智能|操作系统|供应链|设计师|上下游|生命周期|里程碑|跨区域|"
+    r"项目|资料|覆盖|交接|本次|演示|数据|试用|反馈|功能|样本|变化|服务|客户|"
+    r"产品|发现|证据|记录|渠道|市场|用户|目标|时间|管理|情况|风险|收益|问题|"
+    r"实践|观察|计划|品牌|供给|需求|预算|重点|选择|空间|效率|内容|场景|流程|"
+    r"试点|研究|方案|季度|年度|阶段|进度|应用|方法|分析|设计|财务|业务|"
+    r"行业|模型|能力|复盘|复购|增长|团队|决策|协作|经营|结论|评估|行动|"
+    r"转化|指标|结果|报告|成本|课程|投资|门店|融资|收入|系统|上线|对比|"
+    r"准备|提升|经验|共享|笔记|平台|技术|来源|路径|战略|标准|任务|交付|"
+    r"公司|区域|团队|组织|培训|工作|建议|完成|原因|支持|运营|案例|进展|"
+    r"[一二三四五六七八九十两0-9]+(?:个|年|月|天|周|人|次|家|城|步|项|组)"
+)
+
+
+@lru_cache(maxsize=1024)
+def phrase_boundaries(text):
+    matches = list(_PHRASES.finditer(text))
+    inside = frozenset(i for m in matches for i in range(m.start()+1, m.end()))
+    edges = frozenset(i for m in matches for i in m.span())
+    return inside, edges
+
+
 def typeset_display(text, capacity, display):
     """Balance display lines while protecting Latin words, figures and punctuation."""
     lines = []
     for paragraph in text.split("\n"):
         rest = paragraph
+        inside, edges = phrase_boundaries(paragraph) if display else ((), ())
         while units(rest) > capacity:
             remaining = units(rest)
             limit = remaining / math.ceil(remaining / capacity) if display else capacity
@@ -394,6 +426,18 @@ def typeset_display(text, capacity, display):
                     cost += 2
                 if remaining - used < 1.9:
                     cost += 3
+                if display:
+                    position = len(paragraph) - len(rest) + i
+                    if position in inside:
+                        cost += 8
+                    elif position in edges:
+                        cost -= .65
+                    if rest.startswith(("为什么", "如何", "是否", "怎样", "哪些", "为何"), i):
+                        cost -= 2.0
+                    if b == "的":
+                        cost += 3
+                    if a == "的" and b not in "，。！？":
+                        cost -= 2.75
                 candidates.append((cost, -i))
             if not candidates:
                 # Very long identifiers still need to survive pagination.

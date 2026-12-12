@@ -200,7 +200,7 @@ def generate_html_deck(pres: Presentation) -> str:
     theme = pres.theme
     if not pres.slides:
         raise LayoutError("A presentation must contain at least one slide")
-    use_content_styles = pres.mode != "free" and not pres.decisions.get("direction") and not is_showcase(pres)
+    use_content_styles = pres.mode != "free" and not pres.decisions.get("direction") and not pres.decisions.get("edition") and not is_showcase(pres)
 
     # Validate source data and native layout capacity. The separate HTML layout
     # also needs browser rendering checks before delivery.

@@ -1,6 +1,7 @@
 """The review wall keeps real decks intact and user-supplied text inert."""
 import json
 import os
+import shlex
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,8 +48,35 @@ class ContactTest(unittest.TestCase):
         self.assertEqual(a["links"], {"pptx": "samples/first.pptx"})
         self.assertEqual(a["pages"], [dict(g, title=s.title) for g, s in zip(
             first.decisions["direction"]["pages"], first.slides)])
-        self.assertEqual(b["name"], other.title)
+        edition = other.decisions["edition"]
+        self.assertEqual(b["name"], edition["name"])
+        self.assertEqual(b["description"], edition["description"])
+        for page, guide in zip(b["pages"], edition["pages"]):
+            self.assertEqual(page["layout"], guide["layout"])
+            self.assertEqual(page["image"], guide["image"])
+            self.assertEqual(page["warnings"], guide["warnings"])
+            self.assertEqual(page["intent"], guide["intent"] if guide["intent"] != page["title"] else "")
         self.assertNotIn("私人备注", doc)
+
+    def test_review_command_reapplies_the_selected_layout_and_medium(self):
+        from prettyppt.cli import main
+        from unittest.mock import patch
+        brief = dict(title="现场试用", direction="cinema", medium="reading",
+                     sections=[dict(title="排队", body="记录等候时间。")])
+        named = create_presentation(brief, style_id="C4", direction="classic",
+                                    scenario_id="training_deck", medium="video")
+        tinted = create_presentation(brief, style_id="C8", direction="atlas", medium="stage")
+        for deck in (named, tinted):
+            entry = payload(build_contact([deck]))["records"][0]
+            args = shlex.split(entry["command"])
+            self.assertEqual(args[0], "prettyppt")
+            with patch("prettyppt.cli.cmd_generate") as run:
+                main(args[1:])
+            options = run.call_args[0][0]
+            self.assertTrue(options.review)
+            replay = create_presentation(brief, scenario_id=options.scenario, style_id=options.style,
+                                         direction=options.direction, medium=options.medium)
+            self.assertEqual(generate_html_deck(replay), generate_html_deck(deck))
 
     def test_deduplicate_images_and_reconstruct_exact_original_html(self):
         path = Path(__file__).resolve().parents[1] / "prettyppt" / "assets" / "ink.jpg"
@@ -94,7 +122,9 @@ class ContactTest(unittest.TestCase):
         from playwright.sync_api import sync_playwright
         with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             target = Path(tmp) / "index.html"
-            target.write_text(build_contact([sample(), sample()]), encoding="utf-8")
+            named = sample(direction="classic")
+            target.write_text(build_contact([named, sample()], [{"brief": "talk.deck.json"}, {}]),
+                              encoding="utf-8")
             options = {} if Path(pw.chromium.executable_path).is_file() else {"channel": "chrome"}
             browser = pw.chromium.launch(**options)
             page = browser.new_page(offline=True, viewport=dict(width=1280, height=800))
@@ -103,8 +133,21 @@ class ContactTest(unittest.TestCase):
             page.on("pageerror", lambda exc: errors.append(str(exc)))
             page.goto(target.as_uri())
             self.assertEqual(page.locator("#wall button").count(), 2)
+            self.assertIn("--direction classic", page.locator("#command").inner_text())
+            self.assertIn("render", page.locator("#source-note").inner_text())
+            page.locator("#delivery summary").click()
+            page.select_option("#usability", "minor")
+            page.select_option("#satisfied", "no")
+            with page.expect_download() as result:
+                page.locator("#feedback button").click()
+            self.assertEqual(json.loads(result.value.path().read_text()), {
+                "kind": "delivery", "version": "0.5", "style": named.decisions["edition"]["id"],
+                "usability": "minor", "satisfied": False,
+            })
             page.locator("#wall button").last.click()
             page.locator("#choices button").last.click()
+            self.assertIn("--direction spatial", page.locator("#command").inner_text())
+            self.assertTrue(page.locator("#source-note").is_hidden())
             self.assertEqual(page.locator("#wall button").count(), 1)
             self.assertEqual(page.locator("#caption").inner_text(), "再看出口")
             self.assertEqual(page.locator("#image").inner_text(), "用同一机位的照片。")
