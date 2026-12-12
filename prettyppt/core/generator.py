@@ -12,7 +12,6 @@ Generates:
 import base64
 import html
 import io
-import mimetypes
 import os
 import re
 from pathlib import Path
@@ -23,14 +22,24 @@ from prettyppt.core.layout import WIDTH, HEIGHT, compose, wrap_text, LayoutError
 from prettyppt.core.content_html import is_showcase, CSS, FIT_SCRIPT
 
 
+def _image_mime(image):
+    # Python 3.8's system MIME database may omit WebP on Linux.
+    mime = {"PNG": "image/png", "JPEG": "image/jpeg", "GIF": "image/gif",
+            "WEBP": "image/webp"}.get(image.format)
+    if not mime:
+        raise ValueError("Use a local PNG, JPEG, GIF or WebP image")
+    return mime
+
+
 def _image_data(path):
+    from PIL import Image
     source = Path(path).expanduser()
     if not source.is_file():
         raise ValueError("Image file does not exist: " + str(source))
-    mime = mimetypes.guess_type(str(source))[0]
-    if mime not in ("image/png", "image/jpeg", "image/gif", "image/webp"):
-        raise ValueError("Use a local PNG, JPEG, GIF or WebP image")
-    return "data:%s;base64,%s" % (mime, base64.b64encode(source.read_bytes()).decode("ascii"))
+    data = source.read_bytes()
+    with Image.open(io.BytesIO(data)) as image:
+        mime = _image_mime(image)
+    return "data:%s;base64,%s" % (mime, base64.b64encode(data).decode("ascii"))
 
 
 def _table_cells(data, width, height):
@@ -412,8 +421,8 @@ def generate_pptx_deck(pres: Presentation, output_path: str) -> bool:
                         effect.set('idx', '0')
                 elif kind == 'image':
                     source_path = str(Path(node['path']).expanduser())
-                    _image_data(source_path)
                     with Image.open(source_path) as image:
+                        _image_mime(image)
                         iw, ih = image.size
                         if image.format == 'WEBP':
                             picture_source = io.BytesIO()

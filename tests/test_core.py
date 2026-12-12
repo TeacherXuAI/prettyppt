@@ -260,6 +260,9 @@ class TestExports(unittest.TestCase):
             source=Path(directory)/'sample.webp'
             Image.new('RGB',(80,40),'#123456').save(source)
             deck=create_presentation(brief(sections=[{'title':'用户图片','image_url':str(source)}]))
+            from unittest.mock import patch
+            with patch('mimetypes.guess_type', return_value=(None, None)):
+                self.assertIn('data:image/webp;base64,', generate_html_deck(deck))
             target=Path(directory)/'image.pptx'
             generate_pptx_deck(deck,target)
             exported=PptxPresentation(target)
